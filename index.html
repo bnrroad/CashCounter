@@ -1,0 +1,3204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f4c5c">
+<title>Cash Counter Pro | ಹಣದ ಲೆಕ್ಕ</title>
+<link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c5c'/%3E%3Crect x='10' y='14' width='22' height='36' rx='4' fill='%23087f8c'/%3E%3Crect x='14' y='20' width='14' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='14' y='28' width='14' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='14' y='36' width='10' height='4' rx='2' fill='%23ffffff'/%3E%3Ccircle cx='42' cy='34' r='14' fill='%23e36414'/%3E%3Ctext x='42' y='40' font-family='sans-serif' font-size='18' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3E%E2%82%B9%3C/text%3E%3Cpath d='M33 34l6 6 14-14' stroke='%2338bdf8' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#172b3f;
+  --muted:#64748b;
+  --bg:#edf2f8;
+  --card:#ffffff;
+  --brand:#087f8c;
+  --brand-dark:#0f4c5c;
+  --accent:#e36414;
+  --line:#d8e2ee;
+  --red:#b42318;
+  --green:#16794b;
+}
+/* 7 Professional Themes */
+body.theme-cyan-white{
+  --ink:#0f172a;
+  --muted:#475569;
+  --bg:#f8fafc;
+  --card:#ffffff;
+  --brand:#0284c7;
+  --brand-dark:#0369a1;
+  --accent:#0ea5e9;
+  --line:#e2e8f0;
+  --red:#b91c1c;
+  --green:#15803d;
+}
+body.theme-teal-orange{
+  --ink:#132a2e;
+  --muted:#52797a;
+  --bg:#f4f7f6;
+  --card:#ffffff;
+  --brand:#0d9488;
+  --brand-dark:#115e59;
+  --accent:#ea580c;
+  --line:#d5e2e0;
+  --red:#b91c1c;
+  --green:#15803d;
+}
+body.theme-navy-steel{
+  --ink:#1e293b;
+  --muted:#475569;
+  --bg:#eef2f6;
+  --card:#ffffff;
+  --brand:#1d4ed8;
+  --brand-dark:#1e3a8a;
+  --accent:#0f766e;
+  --line:#cbd5e1;
+  --red:#b91c1c;
+  --green:#15803d;
+}
+body.theme-ivory-amber{
+  --ink:#292524;
+  --muted:#57534e;
+  --bg:#faf7f2;
+  --card:#ffffff;
+  --brand:#0f766e;
+  --brand-dark:#134e4a;
+  --accent:#d97706;
+  --line:#e7e5e4;
+  --red:#b91c1c;
+  --green:#15803d;
+}
+body.theme-midnight-dark{
+  --ink:#f1f5f9;
+  --muted:#94a3b8;
+  --bg:#0b1120;
+  --card:#111827;
+  --brand:#14b8a6;
+  --brand-dark:#0f3d4c;
+  --accent:#fb923c;
+  --line:#1e293b;
+  --red:#f87171;
+  --green:#4ade80;
+}
+body.theme-obsidian-dark{
+  --ink:#f4f4f5;
+  --muted:#a1a1aa;
+  --bg:#09090b;
+  --card:#141417;
+  --brand:#06b6d4;
+  --brand-dark:#164e63;
+  --accent:#f97316;
+  --line:#27272a;
+  --red:#f87171;
+  --green:#4ade80;
+}
+body.theme-midnight-dark nav,body.theme-midnight-dark .modal-card,
+body.theme-obsidian-dark nav,body.theme-obsidian-dark .modal-card{background:var(--card);color:var(--ink)}
+body.theme-midnight-dark input,body.theme-midnight-dark select,body.theme-midnight-dark textarea,
+body.theme-obsidian-dark input,body.theme-obsidian-dark select,body.theme-obsidian-dark textarea{background:#090d16;color:#f1f5f9;border-color:#334155}
+body.theme-midnight-dark th,body.theme-obsidian-dark th{background:#1e293b;color:#cbd5e1}
+body.theme-midnight-dark .denom,body.theme-obsidian-dark .denom{background:#1a2232}
+body.theme-midnight-dark nav button.active,body.theme-obsidian-dark nav button.active{background:#134e4a;color:#ccfbf1}
+body.theme-midnight-dark button.secondary,body.theme-obsidian-dark button.secondary{background:#1e293b;color:#e2e8f0}
+body.theme-midnight-dark button.quick,body.theme-obsidian-dark button.quick{background:#1e293b;color:#5eead4;border-color:#334155}
+body.theme-midnight-dark #closingCashManual,body.theme-obsidian-dark #closingCashManual{background:#090d16!important;color:#f1f5f9!important}
+
+.bill-lookup-box{margin-top:6px;padding:8px 10px;border-radius:9px;background:#f0f9ff;border:1px solid #bae6fd;font-size:12.5px;color:#0c4a6e}
+body.theme-midnight-dark .bill-lookup-box,body.theme-obsidian-dark .bill-lookup-box{background:#0f2942;border-color:#1e4976;color:#bae6fd}
+
+.multi-bill-box{margin-top:8px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid var(--line)}
+body.theme-midnight-dark .multi-bill-box,body.theme-obsidian-dark .multi-bill-box{background:#0f172a}
+.multi-bill-row{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.multi-bill-row:last-child{margin-bottom:0}
+.addon-tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;margin-left:4px}
+
+
+.sheet-two-col{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.sheet-panel{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.sheet-bottom-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.85fr);gap:14px;margin-top:14px;align-items:start}
+.sheet-center-box{border:1px solid var(--brand);border-radius:12px;padding:14px;background:#f8fafc}
+body.theme-midnight-dark .sheet-center-box,body.theme-obsidian-dark .sheet-center-box{background:#0f172a}
+.sheet-table{min-width:390px;width:100%}
+.sheet-table th,.sheet-table td{padding:6px 6px;font-size:12.5px}
+.sheet-table input,.sheet-table select{padding:5px 6px;font-size:12.5px;border-radius:7px}
+.sheet-sum-line{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.sheet-sum-line:last-child{border-bottom:0}
+@media(max-width:920px){.sheet-two-col,.sheet-bottom-grid{grid-template-columns:1fr}}
+
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--brand-dark),var(--brand));color:#fff;padding:15px max(16px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1 img.app-logo{height:34px;width:34px;object-fit:contain;border-radius:8px;background:#fff;padding:2px}
+header p{margin:3px 0 0;color:#d6ecea;font-size:13px}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--brand);color:#fff;font-weight:650;transition:opacity .15s,transform .05s}
+button:hover{opacity:.92}
+button:active{transform:scale(.99)}
+button:focus-visible{outline:3px solid #e36414;outline-offset:1px}
+button.secondary{background:#e6efec;color:#10483e}
+button.accent{background:var(--accent);color:#fff}
+button.danger{background:#fff0ef;color:var(--red)}
+button.small{padding:5px 8px;font-size:12px;border-radius:7px}
+button.quick{padding:6px 10px;font-size:12px;background:#eef6f7;color:var(--brand-dark);border:1px solid #c5dfe2}
+nav{display:flex;gap:5px;overflow:auto;padding:9px max(12px,calc((100% - 1180px)/2));background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+nav button{white-space:nowrap;background:transparent;color:var(--muted);padding:8px 12px}
+nav button.active{background:#dcefe9;color:#10483e}
+main{max-width:1180px;margin:18px auto;padding:0 14px 64px}
+.tab{display:none}.tab.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.card{grid-column:span 12;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 2px 7px #19352b08}
+.half{grid-column:span 6}.third{grid-column:span 4}.quarter{grid-column:span 3}
+.metric{font-size:23px;font-weight:750;letter-spacing:-.5px;margin-top:4px}
+.muted{color:var(--muted);font-size:13px}
+.section-title{margin:0 0 12px;font-size:17px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+label{display:block;font-size:13px;color:#4b625c;margin:0 0 5px;font-weight:500}
+input,select,textarea{width:100%;border:1px solid #cbd8d3;border-radius:9px;padding:9px 10px;background:#fff;color:var(--ink);min-width:0}
+input:focus,select:focus{outline:2px solid #087f8c44;border-color:var(--brand)}
+input[type=checkbox]{width:auto}
+.fields{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:11px}
+.field{grid-column:span 4}.field.three{grid-column:span 3}.field.two{grid-column:span 2}.field.wide{grid-column:span 8}.field.full{grid-column:span 12}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row .fixed{flex:0 0 auto}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+th{color:var(--muted);font-weight:650;background:#f8faf9}
+.pill{display:inline-block;border-radius:99px;padding:3px 9px;background:#e5f3ed;color:#176345;font-size:12px;font-weight:600}
+.pill.due{background:#fff0ef;color:var(--red)}
+.pill.warn{background:#fff8e6;color:#92400e}
+.pill.sync{background:#ffffff22;color:#fff;border:1px solid #ffffff44;font-weight:500}
+.warning{color:#a13c12}.positive{color:var(--green)}.negative{color:var(--red)}
+.denoms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.denom{border:1px solid var(--line);padding:9px;border-radius:10px;background:#fafcfb}
+.denom-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.denom-sub{font-size:12px;font-weight:700;color:var(--brand)}
+.denom-box label{font-size:11px;margin:0 0 2px}
+.denom-box input{padding:7px 8px;font-size:13px}
+.notice{padding:11px 12px;background:#fff8e6;border:1px solid #f0dfad;border-radius:10px;color:#73551b;font-size:13px}
+.notice.positive{background:#eaf7f0;border-color:#b7e4c7;color:#14532d}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal-backdrop.open{display:flex}
+.modal-card{background:#fff;border-radius:16px;max-width:480px;width:100%;padding:20px;box-shadow:0 20px 45px rgba(0,0,0,.25);border:1px solid var(--line)}
+.perm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:6px}
+.perm-item{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#f8fafc}
+body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{background:#0f172a}
+#toast{position:fixed;bottom:20px;right:20px;background:#102a43;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:1100;opacity:0;transform:translateY(16px);pointer-events:none;transition:all .25s ease}
+#toast.show{opacity:1;transform:translateY(0)}
+#toast.ok{background:#16794b}
+#toast.err{background:#b42318}
+@media(max-width:900px){.denoms{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:768px){
+  .half,.third,.quarter{grid-column:span 6}
+  .field,.field.three,.field.two{grid-column:span 6}.field.wide{grid-column:span 12}
+  .denoms{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  .half,.third,.quarter{grid-column:span 12}
+  .metric{font-size:21px}
+}
+@media print{
+  header,nav,.no-print,button,#toast,.modal-backdrop{display:none!important}
+  body{background:#fff}main{max-width:none;margin:0;padding:0}
+  .tab{display:none!important}.tab.active{display:block!important}
+  .card{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+
+
+<header>
+  <div>
+    <h1 id="appBrandTitle" style="user-select:none">
+      <img id="headerLogo" class="app-logo" alt="Logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c5c'/%3E%3Crect x='10' y='14' width='22' height='36' rx='4' fill='%23087f8c'/%3E%3Crect x='14' y='20' width='14' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='14' y='28' width='14' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='14' y='36' width='10' height='4' rx='2' fill='%23ffffff'/%3E%3Ccircle cx='42' cy='34' r='14' fill='%23e36414'/%3E%3Ctext x='42' y='40' font-family='sans-serif' font-size='18' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3E%E2%82%B9%3C/text%3E%3Cpath d='M33 34l6 6 14-14' stroke='%2338bdf8' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+      <span>Cash Counter Pro</span>
+      <span id="headerBranchUser" style="font-size:13px;font-weight:500">| Mandovi Motors • Siddarth Nagar</span>
+      <span id="syncBadge" class="pill sync" style="display:none">Local Only</span>
+    </h1>
+    <p id="headerSubtitle">Daily Quick Sheet • Relief Cashier Entry & Cash Tally</p>
+  </div>
+  <div class="row no-print" style="flex:0 0 auto">
+    <button type="button" class="accent small fixed" id="btnLockPublicMode" style="display:none" onclick="lockPublicMode()">🔒 Lock</button>
+  </div>
+</header>
+
+<nav class="no-print" id="mainNav" style="display:none">
+  <button data-tab="bill">1. Add Bill</button>
+  <button data-tab="suspense">2. Suspense <span id="suspenseCountBadge" class="pill warn" style="margin-left:4px">0</span></button>
+  <button data-tab="payment">3. Payments</button>
+  <button data-tab="tally">4. Cash Tally</button>
+  <button data-tab="reports">5. Reports</button>
+  <button data-tab="pending">Pending Dues <span id="dueCountBadge" class="pill due" style="margin-left:4px">0</span></button>
+  <button class="active" data-tab="sheet">Quick Sheet</button>
+  <button data-tab="dashboard">Dashboard</button>
+  <button data-tab="settings">Cloud & Settings</button>
+</nav>
+
+<main>
+  <!-- 1. ADD BILL -->
+  <section id="bill" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">1. Add Bill / ಬಿಲ್ ಸೇರಿಸಿ</h2>
+        <p class="muted">Alt+1 = Add Bill • Alt+2 = Suspense • Alt+3 = Payments • Alt+4 = Tally • Alt+5 = Reports • Ctrl+Enter = Save • Separate multiple bills with comma (e.g. <code>BC9470, BC9467, CCP</code>)</p>
+        <form id="billForm">
+          <div class="fields">
+            <div class="field three"><label>Job Card / Bill No. *</label><input id="billNo" required placeholder="e.g. BC9470, BC9467, CCP" tabindex="1"></div>
+            <div class="field three"><label>Total Bill Amount (₹) *</label><input id="billTotal" type="number" min="0.01" step="0.01" required placeholder="0.00" tabindex="2"></div>
+            <div class="field three"><label>Bill Date *</label><input id="billDateOnly" type="date" required tabindex="-1"></div>
+            <div class="field three"><label>Time (optional)</label><input id="billTimeOnly" type="time" tabindex="-1"></div>
+
+            <div class="field full" id="multiBillSplitWrap" hidden>
+              <div class="multi-bill-box">
+                <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:var(--brand-dark)">Individual Bill & Add-on Amounts (CCP / MSVALUE / SMP / OS auto-linked):</div>
+                <div id="multiBillRows"></div>
+              </div>
+            </div>
+
+            <div class="field full" id="billLiveSearchWrap" hidden><div id="billLiveSearchBox" class="bill-lookup-box"></div></div>
+
+            <div class="field full" style="align-self:end">
+              <div class="row" style="gap:8px">
+                <button type="button" class="quick" id="btnFullCash" onclick="quickFill('cash')" tabindex="3">Full Cash</button>
+                <button type="button" class="quick" id="btnFullUpi" onclick="quickFill('upi')" tabindex="4">Full UPI</button>
+                <button type="button" class="quick" id="btnFullCard" onclick="quickFill('card')" tabindex="5">Full Card</button>
+              </div>
+            </div>
+
+            <div class="field three"><label>Cash received (₹)</label><input id="billCash" type="number" min="0" step="0.01" value="0" tabindex="6"></div>
+            <div class="field three"><label>UPI received (₹)</label><input id="billUpi" type="number" min="0" step="0.01" value="0" tabindex="7"></div>
+            <div class="field three"><label>Card received (₹)</label><input id="billCard" type="number" min="0" step="0.01" value="0" tabindex="8"></div>
+            <div class="field three"><label>NEFT received (₹)</label><input id="billNeft" type="number" min="0" step="0.01" value="0" tabindex="9"></div>
+
+            <div class="field half"><div id="billCheck" class="notice">Bill amount: ₹0.00 • Received: ₹0.00</div></div>
+            <div class="field half"><div id="billDifference" class="notice positive">Balance / Round-off: ₹0.00</div></div>
+
+            <div class="field half"><label>Customer / Vehicle No. (optional)</label><input id="billCust" placeholder="e.g. KA09 AB 1234" tabindex="-1"></div>
+            <div class="field half" style="align-self:end">
+              <label style="margin:0"><input type="checkbox" id="billIsCredit" tabindex="-1"> Mark balance (>₹9) as Pending / Credit Due (ಬಾಕಿ ಬಿಲ್)</label>
+            </div>
+            <div class="field full">
+              <label style="margin:0"><input type="checkbox" id="billDenomToggle" tabindex="-1"> Record cash denomination for this bill (optional)</label>
+            </div>
+          </div>
+
+          <div id="billDenom" hidden>
+            <hr>
+            <h3 class="section-title">Cash received denomination (500 to 1)</h3>
+            <div class="denoms" id="billDenoms"></div>
+          </div>
+
+          <hr>
+          <div class="row">
+            <button type="submit" id="btnSaveBill" class="fixed" tabindex="10">Save Bill</button>
+            <button type="button" class="secondary fixed" id="clearBill" tabindex="-1">Clear</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. SUSPENSE -->
+  <section id="suspense" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">2. Suspense & Advance Not Receipted / ಸಸ್ಪೆನ್ಸ್ ಲೆಕ್ಕ</h2>
+        <p class="muted">Pending Suspense entries stay active across all dates until settled/cleared. Use <strong>Settle / Adjust</strong> when a bill + change return (or partial change) is settled.</p>
+        <form id="suspenseForm">
+          <div class="fields">
+            <div class="field three"><label>Amount Paid To / Collected From *</label><input id="suspPerson" required placeholder="e.g. CNG / SARAVANA / RAJESH" tabindex="1"></div>
+            <div class="field three"><label>Amount (₹) *</label><input id="suspAmount" type="number" min="0.01" step="0.01" required placeholder="0.00" tabindex="2"></div>
+            <div class="field three"><label>Reason / Details (e.g. CNG, ADV, MY4205)</label><input id="suspReason" placeholder="Reason or vehicle/reference" tabindex="3"></div>
+            <div class="field three"><label>Entry Type</label>
+              <select id="suspType" tabindex="-1">
+                <option value="out">Less: Suspense / Cash Given (-)</option>
+                <option value="in">Add: Collected But Not Receipted (+)</option>
+              </select>
+            </div>
+            <div class="field three"><label>Date</label><input id="suspDate" type="date" required tabindex="-1"></div>
+          </div>
+          <hr>
+          <button type="submit" id="btnSaveSuspense" tabindex="4">Save Suspense Entry</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Active / Pending Suspense Entries (Remains Until Cleared)</h2>
+        <div id="suspensePendingTable" class="table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Cleared / Settled Suspense History</h2>
+        <div id="suspenseClearedTable" class="table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. PAYMENTS -->
+  <section id="payment" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">3. Add Payment / Cash Out & In</h2>
+        <form id="paymentForm">
+          <div class="fields">
+            <div class="field three"><label>Amount (₹) *</label><input id="payAmount" type="number" min="0.01" step="0.01" required tabindex="1" placeholder="0.00"></div>
+            <div class="field three"><label>Description / ಕಾರಣ *</label><input id="payDesc" required tabindex="2" placeholder="e.g. Tea/Snacks, Courier, Expense"></div>
+            <div class="field three"><label>Type</label>
+              <select id="payType" tabindex="-1">
+                <option value="expense" selected>Expense / ಖರ್ಚು (-)</option>
+                <option value="supplier">Supplier payment (-)</option>
+                <option value="deposit">Cash deposited to bank (-)</option>
+                <option value="withdrawal">Cash withdrawn from bank (+)</option>
+                <option value="other">Other out (-)</option>
+              </select>
+            </div>
+            <div class="field three"><label>Date & time</label><input id="payDate" type="datetime-local" required tabindex="-1"></div>
+            <div class="field full"><label>Reference (optional)</label><input id="payRef" placeholder="Voucher / Slip no." tabindex="-1"></div>
+          </div>
+          <hr>
+          <button type="submit" id="btnSavePayment" tabindex="3">Save Payment</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Payment history</h2>
+        <div id="paymentsTable" class="table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CASH TALLY -->
+  <section id="tally" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">4. Date & Opening / RealBook Balances / ದಿನಾಂಕ ಮತ್ತು ಬ್ಯಾಲೆನ್ಸ್</h2>
+        <div class="fields">
+          <div class="field three"><label>Business date (Any past/today date)</label><input id="tallyDate" type="date"></div>
+          <div class="field three">
+            <label>Actual Opening Cash (₹)</label>
+            <div class="row" style="gap:6px">
+              <input id="actualOpeningCash" type="number" step="0.01" value="0">
+              <button type="button" class="secondary small fixed" onclick="pullPrevClosingOpening()" title="Load previous day's closing cash">From Prev Close</button>
+            </div>
+          </div>
+          <div class="field three"><label>RealBook Cash Balance (₹)</label><input id="openingCash" type="number" step="0.01" value="0"></div>
+          <div class="field three"><label>Less: Cash to Card (₹)</label><input id="cashToCard" type="number" min="0" step="0.01" value="0"></div>
+        </div>
+        <p class="muted" style="margin:8px 0 0">
+          • <strong>Counter Tally:</strong> Actual Opening + Cash Collected − Cash Paid − Day Suspense (−) + Day Not Receipted (+) = Expected Counter Cash<br>
+          • <strong>RealBook Statement Tally:</strong> RealBook Balance − Cash to Card − Pending Suspense (−) + Not Receipted (+) = Expected Statement Cash
+        </p>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Cash in Hand — Denomination Total & Cutnotes</h2>
+        <p class="muted">Enter note counts in <strong>Total</strong> for each denomination (₹500 down to ₹1). Previous day closing notes auto-load as today's opening notes if not yet entered.</p>
+        <div class="denoms" id="closingDenoms"></div>
+        <hr>
+        <div class="fields">
+          <div class="field half"><label>Notes / Denomination Total (₹)</label><input id="closingCashManual" type="number" min="0" step="0.01" value="0" readonly style="background:#f8fafc;font-weight:700"></div>
+          <div class="field half"><label>Cutnotes / Soiled Notes (₹)</label><input id="cutNotesAmt" type="number" min="0" step="0.01" value="0"></div>
+        </div>
+        <hr>
+        <div class="row">
+          <div><div class="muted">Actual Cash (Notes + Cutnotes)</div><div class="metric" id="actualCash">₹0.00</div></div>
+          <div>
+            <div class="muted">Counter Expected Cash</div>
+            <div class="metric" id="counterExpectedCash">₹0.00</div>
+            <div class="muted" id="counterExpectedActualSub" style="margin-top:3px;font-weight:600">Actual Cash: ₹0.00</div>
+          </div>
+          <div><div class="muted">Counter Diff</div><div class="metric" id="counterCashDiff">₹0.00</div></div>
+        </div>
+        <hr>
+        <div class="row">
+          <div>
+            <div class="muted">RealBook Statement Expected</div>
+            <div class="metric" id="expectedCash">₹0.00</div>
+            <div class="muted" id="stmtExpectedActualSub" style="margin-top:3px;font-weight:600">Actual Cash: ₹0.00</div>
+          </div>
+          <div><div class="muted">RealBook Statement Diff</div><div class="metric" id="cashDiff">₹0.00</div></div>
+          <div><div class="muted">Active Suspense (- / +)</div><div class="metric" style="font-size:17px" id="tallySuspBadge">-₹0.00 / +₹0.00</div></div>
+        </div>
+        <hr>
+        <div class="row">
+          <button id="saveClosing" class="fixed">Save closing tally</button>
+          <button type="button" class="accent fixed" id="tallyExcelBtn" onclick="exportStatementExcel(document.getElementById('tallyDate').value)">📊 Download Excel (.xlsx)</button>
+          <button type="button" class="secondary fixed" onclick="shareWhatsAppSummary()">📲 Share on WhatsApp</button>
+        </div>
+        <p id="tallyMsg" class="muted" style="margin-top:8px"></p>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Integrated Cash Tally Breakdown (Counter + RealBook Statement)</h2>
+        <div id="cashCalc"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. REPORTS -->
+  <section id="reports" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">5. Reports & Historical Statement / ವರದಿಗಳು</h2>
+        <div class="fields">
+          <div class="field three"><label>From date</label><input type="date" id="reportFrom"></div>
+          <div class="field three"><label>To date</label><input type="date" id="reportTo"></div>
+          <div class="field three"><label>Payment Mode Filter</label>
+            <select id="reportModeFilter">
+              <option value="ALL">All Modes (Cash / UPI / Card / NEFT)</option>
+              <option value="CASH">Cash Only</option>
+              <option value="UPI">UPI Only</option>
+              <option value="CARD">Card Only</option>
+              <option value="NEFT">NEFT Only</option>
+            </select>
+          </div>
+          <div class="field three" style="align-self:end"><button id="runReport">Run report</button></div>
+        </div>
+        <hr>
+        <div id="reportSummary"></div>
+        <h3 class="section-title" style="margin-top:16px">Bills report</h3>
+        <div id="reportBills" class="table-wrap"></div>
+        <h3 class="section-title" style="margin-top:16px">Payments report</h3>
+        <div id="reportPayments" class="table-wrap"></div>
+        <h3 class="section-title" style="margin-top:16px">Suspense entries in selected period</h3>
+        <div id="reportSuspense" class="table-wrap"></div>
+        <div class="row no-print" style="margin-top:14px">
+          <button class="accent fixed" id="excelReportBtn">📊 Download Excel (.xlsx)</button>
+          <button class="secondary fixed" id="printReport">Print report</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PENDING DUES -->
+  <section id="pending" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">
+          <span>Pending / Credit Bills Tracker (>₹9 Due) <span id="pendingSummaryPill" class="pill due">Total Due: ₹0.00</span></span>
+          <a href="https://bnrroad.netlify.app" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><button type="button" class="accent small fixed">🔗 Open Bannur Road Pending Tracker</button></a>
+        </h2>
+        <p class="muted">Remains until settled via Cash, UPI, Card, or NEFT regardless of date.</p>
+        <div id="pendingTable" class="table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUICK SHEET (BILING / RELIEF CASHIER EXCEL VIEW) -->
+  <section id="sheet" class="tab active">
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">
+          <span>Quick Sheet — Relief Cashier Entry & Cash Tally</span>
+          <div class="row no-print" style="flex:0 0 auto;gap:6px">
+            <button type="button" class="accent small fixed" onclick="exportQuickSheetExcel()">📊 Excel (.xlsx)</button>
+            <button type="button" class="secondary small fixed" onclick="window.print()">🖨️ Print</button>
+          </div>
+        </h2>
+        <p class="muted">Left bills auto-save directly into <strong>Main Bills</strong> (or <strong>Pending Dues</strong> if Mode = Pending) &nbsp;|&nbsp; Right payments auto-save directly into <strong>Suspense (-)</strong> &nbsp;|&nbsp; Bottom box tallies <strong>OB + Cash Rec − Paid = Cash</strong> against Denomination Notes.</p>
+        <div class="fields" style="margin-bottom:12px">
+          <div class="field three"><label>Date</label><input type="date" id="qsDate" onchange="renderQuickSheet()"></div>
+          <div class="field three"><label>Opening Balance / Change Given (OB ₹)</label><input type="number" step="0.01" id="qsOb" value="0" oninput="saveQuickSheetMeta()"></div>
+          <div class="field wide" style="align-self:end">
+            <div class="row" style="gap:8px">
+              <button type="button" class="small fixed" onclick="addQuickSheetLeftRow()">+ Add Bill Row</button>
+              <button type="button" class="secondary small fixed" onclick="addQuickSheetRightRow()">+ Add Payment / Suspense Row</button>
+              <button type="button" class="accent small fixed" onclick="saveQuickSheetClosingTally()">Save Relief Cash Tally (Ctrl+S)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet-two-col">
+          <div class="sheet-panel">
+            <div style="font-weight:700;margin-bottom:8px;color:var(--brand-dark)">1. Bills / Collection (Auto-adds to Main Bills)</div>
+            <div class="table-wrap">
+              <table class="sheet-table" id="qsLeftTable">
+                <thead><tr><th style="width:42px">Sl</th><th>Bill No</th><th style="width:105px">Amount (₹)</th><th style="width:90px">Mode</th><th style="width:34px"></th></tr></thead>
+                <tbody id="qsLeftBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sheet-panel">
+            <div style="font-weight:700;margin-bottom:8px;color:var(--brand-dark)">2. Payment To / Reason (Auto-adds to Suspense)</div>
+            <div class="table-wrap">
+              <table class="sheet-table" id="qsRightTable">
+                <thead><tr><th style="width:42px">Sl</th><th>Payment To / Reason</th><th style="width:105px">Amount (₹)</th><th style="width:34px"></th></tr></thead>
+                <tbody id="qsRightBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet-bottom-grid">
+          <div class="sheet-panel">
+            <div style="font-weight:700;margin-bottom:8px;color:var(--brand-dark)">3. Relief Cashier Closing Denomination Count (500 to 1)</div>
+            <div class="denoms" id="qsClosingDenoms"></div>
+            <div class="fields" style="margin-top:10px">
+              <div class="field half"><label>Notes Total (₹)</label><input type="number" id="qsNotesTotal" readonly value="0" style="font-weight:700"></div>
+              <div class="field half"><label>Coins / Cutnotes (₹)</label><input type="number" min="0" step="0.01" id="qsCutNotes" value="0" oninput="saveQuickSheetMeta()"></div>
+            </div>
+          </div>
+
+          <div class="sheet-center-box" id="qsCenterSummary"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="tab">
+    <div class="grid">
+      <div class="card quarter"><div class="muted">Today's bills / ಇಂದಿನ ಬಿಲ್‌ಗಳು</div><div class="metric" id="mBills">0</div></div>
+      <div class="card quarter"><div class="muted">Bill collection / ಒಟ್ಟು ಮೊತ್ತ</div><div class="metric" id="mSales">₹0.00</div></div>
+      <div class="card quarter"><div class="muted">Expected cash / ನಿರೀಕ್ಷಿತ ನಗದು</div><div class="metric positive" id="mCash">₹0.00</div></div>
+      <div class="card quarter"><div class="muted">Total Pending Dues (>₹9)</div><div class="metric negative" id="mDueTotal">₹0.00</div></div>
+
+      <div class="card half">
+        <h2 class="section-title">Today's collection breakdown</h2>
+        <div class="row">
+          <div><div class="muted">Cash</div><strong id="mCashSales">₹0.00</strong></div>
+          <div><div class="muted">UPI</div><strong id="mUpi">₹0.00</strong></div>
+          <div><div class="muted">Card</div><strong id="mCard">₹0.00</strong></div>
+          <div><div class="muted">NEFT</div><strong id="mNeft">₹0.00</strong></div>
+        </div>
+      </div>
+
+      <div class="card half">
+        <h2 class="section-title">Opening, RealBook & Suspense snapshot</h2>
+        <div class="row">
+          <div><div class="muted">Actual Opening</div><strong id="mActualOpening">₹0.00</strong></div>
+          <div><div class="muted">RealBook Bal</div><strong id="mOpening">₹0.00</strong></div>
+          <div><div class="muted">Suspense (-)</div><strong class="negative" id="mSuspOut">₹0.00</strong></div>
+          <div><div class="muted">Not Receipted (+)</div><strong class="positive" id="mSuspIn">₹0.00</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Recent bills (Today)</h2>
+        <div id="recentBills" class="table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLOUD & SETTINGS -->
+  <section id="settings" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">👤 Users Management & Full Permissions Control</h2>
+        <p class="muted">Add multiple users, choose their Theme & Passcode, and decide exactly which tabs & actions each user can see or perform.</p>
+        <div class="fields">
+          <div class="field three"><label>Branch / Counter Label</label><input id="setCounterLabel" placeholder="e.g. Mandovi Motors • Siddarth Nagar"></div>
+          <div class="field three"><label>Active App Theme</label>
+            <select id="setAppTheme" onchange="previewTheme(this.value)">
+              <option value="default">1. Teal & Slate (Default)</option>
+              <option value="cyan-white">2. White & Cyan</option>
+              <option value="teal-orange">3. Teal & Orange</option>
+              <option value="navy-steel">4. Classic Navy & Steel</option>
+              <option value="ivory-amber">5. Warm Ivory & Amber</option>
+              <option value="midnight-dark">6. Midnight Slate (Dark)</option>
+              <option value="obsidian-dark">7. Obsidian Charcoal (Dark)</option>
+            </select>
+          </div>
+          <div class="field three"><label>Active User</label>
+            <select id="setActiveUserSelect" onchange="switchActiveUser(this.value)"></select>
+          </div>
+          <div class="field three" style="align-self:end">
+            <button type="button" class="secondary" onclick="saveGeneralSettings()">Save Branch & Theme</button>
+          </div>
+        </div>
+
+        <hr>
+        <h3 class="section-title" style="font-size:15px">Add / Edit User & Permissions</h3>
+        <input type="hidden" id="editUserId">
+        <div class="fields">
+          <div class="field three"><label>User Name *</label><input id="uFormName" placeholder="e.g. Keerthi / Mahesh"></div>
+          <div class="field three"><label>Role / Title</label><input id="uFormRole" placeholder="e.g. Cashier / Billing"></div>
+          <div class="field three"><label>User Passcode (optional)</label><input id="uFormPasscode" type="password" placeholder="Leave blank for no lock"></div>
+          <div class="field three"><label>User Preferred Theme</label>
+            <select id="uFormTheme">
+              <option value="default">1. Teal & Slate (Default)</option>
+              <option value="cyan-white">2. White & Cyan</option>
+              <option value="teal-orange">3. Teal & Orange</option>
+              <option value="navy-steel">4. Classic Navy & Steel</option>
+              <option value="ivory-amber">5. Warm Ivory & Amber</option>
+              <option value="midnight-dark">6. Midnight Slate (Dark)</option>
+              <option value="obsidian-dark">7. Obsidian Charcoal (Dark)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label style="font-weight:700;color:var(--ink)">Visible Tabs (ಏನು ಕಾಣಬೇಕು / ಕಾಣಬಾರದು):</label>
+          <div class="perm-grid" id="uTabsPermGrid">
+            <label class="perm-item"><input type="checkbox" data-perm-tab="bill" checked> 1. Add Bill</label>
+            <label class="perm-item"><input type="checkbox" data-perm-tab="suspense" checked> 2. Suspense</label>
+            <label class="perm-item"><input type="checkbox" data-perm-tab="payment" checked> 3. Payments</label>
+            <label class="perm-item"><input type="checkbox" data-perm-tab="tally" checked> 4. Cash Tally</label>
+            <label class="perm-item"><input type="checkbox" data-perm-tab="reports" checked> 5. Reports</label>
+            <label class="perm-item"><input type="checkbox" data-perm-tab="pending" checked> Pending Dues</label>
+            <label class="perm-item"><input type="checkbox" data-perm-tab="sheet" checked> Quick Sheet</label>
+            <label class="perm-item"><input type="checkbox" data-perm-tab="dashboard" checked> Dashboard</label>
+            <label class="perm-item"><input type="checkbox" data-perm-tab="settings" checked> Cloud & Settings</label>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label style="font-weight:700;color:var(--ink)">Allowed Actions (ಏನು ಮಾಡಬಹುದು):</label>
+          <div class="perm-grid" id="uActionsPermGrid">
+            <label class="perm-item"><input type="checkbox" data-perm-act="add" checked> Add New Entries</label>
+            <label class="perm-item"><input type="checkbox" data-perm-act="edit" checked> Edit Existing Entries</label>
+            <label class="perm-item"><input type="checkbox" data-perm-act="delete" checked> Delete Entries</label>
+            <label class="perm-item"><input type="checkbox" data-perm-act="tallySave" checked> Save Closing Tally</label>
+            <label class="perm-item"><input type="checkbox" data-perm-act="export" checked> Export Excel / JSON</label>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="fixed" onclick="saveUserForm()">Save User & Permissions</button>
+          <button type="button" class="secondary fixed" onclick="resetUserForm()">Clear Form</button>
+        </div>
+
+        <div id="usersListTable" class="table-wrap" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">🖼️ App Header & Chrome Tab Logo (Favicon)</h2>
+        <p class="muted">Default ₹ Counter Logo is active. You can also upload any custom PNG/JPG logo for Header & Browser Tab.</p>
+        <div class="row" style="align-items:center">
+          <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="max-width:340px;padding:6px">
+          <button type="button" class="secondary fixed" onclick="resetDefaultLogo()">Reset Default ₹ Logo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">🔐 Public Lock, Admin PIN & Quick Sheet Back-Date Rule</h2>
+        <p class="muted">Triple-click <strong>Cash Counter Pro</strong> in the top header and enter PIN (default: <code>1234</code>) to unlock allowed tabs. Quick Sheet back-dates show only Quick Sheet entries and stay read-only unless Back-Date Edit is turned ON.</p>
+        <div class="fields">
+          <div class="field three"><label>Admin Unlock PIN</label><input id="setAdminUnlockPin" type="password" placeholder="Default: 1234"></div>
+          <div class="field three" style="align-self:end"><button type="button" onclick="saveAdminUnlockPin()">Save Admin PIN</button></div>
+          <div class="field half" style="align-self:end">
+            <label style="margin:0"><input type="checkbox" id="setAllowQsBackDateEdit" onchange="saveQsBackDateSetting(this.checked)"> Allow Editing Quick Sheet on Back Dates (Default: OFF — View Only)</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">☁️ Google Sheets Cloud Sync Setup</h2>
+        <p class="muted">Auto Upload & Auto Download run silently in the background whenever data changes or the page opens.</p>
+        <div class="fields">
+          <div class="field wide"><label>Google Apps Script Web App URL</label><input id="cloudUrl" placeholder="https://script.google.com/macros/s/...../exec"></div>
+          <div class="field" style="align-self:end"><button id="saveCloudUrl">Save & Sync URL</button></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="accent fixed" onclick="pushToCloud(false)">⬆️ Manual Push to Sheet</button>
+          <button class="secondary fixed" onclick="pullFromCloud(false)">⬇️ Manual Load from Sheet</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Manual JSON Backup & Reset</h2>
+        <div class="row">
+          <button id="exportBtn2" class="fixed">Export JSON backup</button>
+          <button id="importBtn2" class="secondary fixed">Import JSON backup</button>
+          <button id="resetBtn" class="danger fixed">Delete local data</button>
+        </div>
+        <input type="file" id="importFile2" accept="application/json" hidden>
+        <hr>
+        <p class="muted">Cash Counter Pro • Mandovi Motors Siddarth Nagar Branch</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- SUSPENSE SETTLE / ADJUST MODAL -->
+<div class="modal-backdrop" id="settleModal">
+  <div class="modal-card">
+    <h3 class="section-title" style="margin-bottom:6px">Settle / Adjust Suspense</h3>
+    <p class="muted" id="settleModalDesc" style="margin:0 0 12px"></p>
+    <div class="fields">
+      <div class="field half">
+        <label>Bill / RealBooks Voucher Amt (₹)</label>
+        <input type="number" min="0" step="0.01" id="settleVoucherAmt" value="0" oninput="recalcSettleModal()">
+      </div>
+      <div class="field half">
+        <label>Cash Returned to Counter (₹)</label>
+        <input type="number" min="0" step="0.01" id="settleReturnedAmt" value="0" oninput="recalcSettleModal()">
+      </div>
+      <div class="field half">
+        <label>Cleared / Settled Date</label>
+        <input type="date" id="settleClearedDate">
+      </div>
+      <div class="field full">
+        <div class="notice" id="settleStatusPreview">Remaining Pending Suspense: ₹0.00</div>
+      </div>
+      <div class="field full">
+        <label style="margin:0"><input type="checkbox" id="settleRecordExpense" checked> Record RealBooks voucher amount in Payments (Expense) for Counter Tally</label>
+      </div>
+    </div>
+    <hr>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" class="secondary fixed" onclick="closeSettleModal()">Cancel</button>
+      <button type="button" class="accent fixed" onclick="confirmSettleSuspense()">Apply Settlement</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN UNLOCK MODAL (TRIPLE-CLICK TITLE -> SELECT USER PROFILE & ENTER PIN) -->
+<div class="modal-backdrop" id="adminUnlockModal" style="z-index:2100">
+  <div class="modal-card" style="max-width:380px">
+    <h3 class="section-title" style="margin-bottom:6px">🔐 Select User & Unlock</h3>
+    <p class="muted" style="margin:0 0 12px">Choose your User Profile and enter your PIN / Passcode to unlock your allowed tabs & permissions.</p>
+    <div class="fields">
+      <div class="field full">
+        <label>User Profile</label>
+        <select id="adminUnlockUserSelect" onchange="document.getElementById('adminPinEntryInput').focus()"></select>
+      </div>
+      <div class="field full">
+        <label>User PIN / Passcode</label>
+        <input type="password" id="adminPinEntryInput" placeholder="Enter User PIN" onkeydown="if(event.key==='Enter')verifyAdminUnlockPin()">
+      </div>
+    </div>
+    <hr>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" class="secondary fixed" onclick="closeAdminUnlockModal()">Cancel</button>
+      <button type="button" class="fixed" onclick="verifyAdminUnlockPin()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const KEY='cashCounterProV4';
+const URL_KEY='cashCounterCloudUrl';
+const DENOMS=[500,200,100,50,20,10,5,2,1];
+const ROUND_OFF_LIMIT=9;
+const KNOWN_ADDONS=['CCP','MSVALUE','SMP','OS'];
+const ALL_TABS=['bill','suspense','payment','tally','reports','pending','sheet','dashboard','settings'];
+
+function defaultUserObj(){
+  return {
+    id:'user_admin',
+    name:'Keerthi',
+    role:'Admin / Cashier',
+    passcode:'',
+    theme:'default',
+    tabs:{bill:true,suspense:true,payment:true,tally:true,reports:true,pending:true,sheet:true,dashboard:true,settings:true},
+    actions:{add:true,edit:true,delete:true,tallySave:true,export:true}
+  };
+}
+
+let db=loadDB();
+let quickFilledThisBill=false;
+let activeSettleId=null;
+let altShortcutGuardUntil=0;
+
+function loadDB(){
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY))||{};
+    const fallbackUser=defaultUserObj();
+    if(d.profile && d.profile.userName) fallbackUser.name=d.profile.userName;
+    if(d.profile && d.profile.theme) fallbackUser.theme=d.profile.theme;
+    if(d.profile && d.profile.passcode) fallbackUser.passcode=d.profile.passcode;
+
+    const users=Array.isArray(d.users) && d.users.length ? d.users : [fallbackUser];
+    const activeUserId=d.activeUserId && users.some(u=>u.id===d.activeUserId) ? d.activeUserId : users[0].id;
+    return {
+      bills:Array.isArray(d.bills)?d.bills:[],
+      payments:Array.isArray(d.payments)?d.payments:[],
+      suspense:Array.isArray(d.suspense)?d.suspense:[],
+      actualOpenings:d.actualOpenings||{},
+      openings:d.openings||{},
+      cashToCard:d.cashToCard||{},
+      closings:d.closings||{},
+      counterLabel:d.counterLabel ?? (d.profile?.counterLabel || 'Mandovi Motors • Siddarth Nagar'),
+      theme:d.theme || (d.profile?.theme || 'default'),
+      adminUnlockPin:d.adminUnlockPin || '1234',
+      allowQsBackDateEdit:Boolean(d.allowQsBackDateEdit),
+      lastLocalSaveAt:Number(d.lastLocalSaveAt || 0),
+      quickSheets:d.quickSheets || {},
+      users,
+      activeUserId
+    };
+  }catch(e){
+    const u=defaultUserObj();
+    return {bills:[],payments:[],suspense:[],actualOpenings:{},openings:{},cashToCard:{},closings:{},counterLabel:'Mandovi Motors • Siddarth Nagar',theme:'default',adminUnlockPin:'1234',allowQsBackDateEdit:false,lastLocalSaveAt:0,quickSheets:{},users:[u],activeUserId:u.id};
+  }
+}
+
+function getActiveUser(){
+  if(!Array.isArray(db.users) || !db.users.length){
+    const u=defaultUserObj();
+    db.users=[u];
+    db.activeUserId=u.id;
+  }
+  return db.users.find(u=>u.id===db.activeUserId) || db.users[0];
+}
+
+function canDo(actionKey){
+  const u=getActiveUser();
+  if(!u || !u.actions) return true;
+  return u.actions[actionKey] !== false;
+}
+
+function saveDB(skipCloud=false){
+  db.lastLocalSaveAt = Date.now();
+  localStorage.setItem(KEY,JSON.stringify(db));
+  renderAll();
+  if(!skipCloud && getCloudUrl()) pushToCloud(true);
+}
+
+window.saveQsBackDateSetting=(checked)=>{
+  db.allowQsBackDateEdit = Boolean(checked);
+  saveDB();
+  toast(db.allowQsBackDateEdit ? 'Quick Sheet Back-Date Edit: ON' : 'Quick Sheet Back-Date Edit: OFF (View Only)');
+};
+
+function getCloudUrl(){return (localStorage.getItem(URL_KEY)||'').trim()}
+
+function toast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='show '+type;
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>{t.className=''},2600);
+}
+
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function val(id){return Number(document.getElementById(id)?.value||0)}
+function dateToday(){return new Date().toLocaleDateString('en-CA')}
+function localDT(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+function localTimeNow(){return localDT().slice(11,16)}
+function getDate(dt){return (dt||'').slice(0,10)}
+function sum(arr,fn){return arr.reduce((s,x)=>s+fn(x),0)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function stripEmojiAndAltGarbage(str){
+  return String(str||'')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu,'')
+    .replace(/[^\x20-\x7E\u0C80-\u0CFF]/g,'');
+}
+
+function attachAltCleanGuard(el){
+  if(!el) return;
+  el.addEventListener('beforeinput',e=>{
+    if(Date.now() < altShortcutGuardUntil){
+      e.preventDefault();
+      return;
+    }
+    if(e.data && stripEmojiAndAltGarbage(e.data) !== e.data){
+      e.preventDefault();
+    }
+  });
+  el.addEventListener('input',()=>{
+    const cleaned=stripEmojiAndAltGarbage(el.value);
+    if(cleaned !== el.value) el.value=cleaned;
+  });
+}
+
+function getPrevClosing(dateStr){
+  const dates=Object.keys(db.closings||{}).filter(k=>k < dateStr).sort();
+  if(!dates.length) return null;
+  return {date:dates[dates.length-1], closing:db.closings[dates[dates.length-1]]};
+}
+
+function actualOpening(date){
+  if(db.actualOpenings && db.actualOpenings[date]!==undefined) return Number(db.actualOpenings[date]||0);
+  const prev=getPrevClosing(date);
+  return prev ? Number(prev.closing?.actual||0) : 0;
+}
+
+function opening(date){
+  if(db.openings && db.openings[date]!==undefined) return Number(db.openings[date]||0);
+  const prev=getPrevClosing(date);
+  return prev ? Number(prev.closing?.actual||0) : 0;
+}
+function cashToCardOn(date){return Number(db.cashToCard[date]||0)}
+function billsOn(date){return db.bills.filter(b=>getDate(b.date)===date)}
+function paymentsOn(date){return db.payments.filter(p=>getDate(p.date)===date)}
+
+function suspenseForDate(date){
+  return db.suspense.filter(s=>{
+    const created=getDate(s.date);
+    if(created > date) return false;
+    if(!s.cleared) return true;
+    const clearedDate=getDate(s.clearedAt||s.date);
+    return clearedDate > date;
+  });
+}
+
+function calcDay(date){
+  const bs=billsOn(date);
+  const ps=paymentsOn(date);
+  const cash=sum(bs,b=>Number(b.cash||0));
+  const upi=sum(bs,b=>Number(b.upi||0));
+  const card=sum(bs,b=>Number(b.card||0));
+  const neft=sum(bs,b=>Number(b.neft||0));
+  const sales=sum(bs,b=>b.isDueSettlement ? 0 : Number(b.total||0));
+
+  const cashOutPaid=sum(ps,p=>{
+    const amt=Number(p.amount||0);
+    return p.type==='withdrawal' ? -amt : amt;
+  });
+
+  const actOpen=actualOpening(date);
+  const realBook=opening(date);
+  const c2c=cashToCardOn(date);
+  const activeSusp=suspenseForDate(date);
+  const suspOutList=activeSusp.filter(s=>s.type==='out');
+  const suspInList=activeSusp.filter(s=>s.type==='in');
+  const suspOutTotal=sum(suspOutList,s=>Number(s.amount||0));
+  const suspInTotal=sum(suspInList,s=>Number(s.amount||0));
+
+  const daySuspList=db.suspense.filter(s=>getDate(s.date)===date);
+  const daySuspOutList=daySuspList.filter(s=>s.type==='out');
+  const daySuspInList=daySuspList.filter(s=>s.type==='in');
+  const daySuspOutTotal=sum(daySuspOutList,s=>Number(s.amount||0));
+  const daySuspInTotal=sum(daySuspInList,s=>Number(s.amount||0));
+
+  const counterExpected=actOpen + cash - cashOutPaid - daySuspOutTotal + daySuspInTotal;
+  const expected=realBook - c2c - suspOutTotal + suspInTotal;
+
+  return {bs,ps,cash,upi,card,neft,sales,cashOutPaid,actOpen,counterExpected,realBook,c2c,suspOutList,suspInList,suspOutTotal,suspInTotal,daySuspOutList,daySuspInList,daySuspOutTotal,daySuspInTotal,expected};
+}
+
+// Denomination UI
+function denomHTML(container, prefix, savedObj={}){
+  document.getElementById(container).innerHTML=DENOMS.map(n=>{
+    const item=savedObj[n];
+    const totalQty=typeof item==='object' && item!==null ? Number(item.total||0) : Number(item||0);
+    const amt=n*totalQty;
+    return `<div class="denom">
+      <div class="denom-head"><strong>₹${n}</strong><span class="denom-sub" id="${prefix}_sub_${n}">${money(amt)}</span></div>
+      <div class="denom-box">
+        <label>Total Notes</label>
+        <input type="number" min="0" step="1" inputmode="numeric" id="${prefix}_tot_${n}" value="${totalQty}" oninput="recalcDenomCard('${prefix}',${n})">
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.recalcDenomCard=(prefix,n)=>{
+  const qty=Math.max(0,Number(document.getElementById(`${prefix}_tot_${n}`)?.value||0));
+  const amt=n*qty;
+  const subEl=document.getElementById(`${prefix}_sub_${n}`);
+  if(subEl) subEl.textContent=money(amt);
+  if(prefix==='cd') updateTally();
+};
+
+function readDenoms(prefix){
+  const o={};
+  DENOMS.forEach(n=>{
+    const total=Math.max(0,Number(document.getElementById(`${prefix}_tot_${n}`)?.value||0));
+    o[n]={total,amount:n*total};
+  });
+  return o;
+}
+
+function denomTotal(o){return sum(DENOMS,n=>n*Number(o[n]?.total||0))}
+
+function setNow(keepBillDate=false){
+  if(!keepBillDate || !document.getElementById('billDateOnly').value){
+    document.getElementById('billDateOnly').value=dateToday();
+  }
+  document.getElementById('billTimeOnly').value=localTimeNow();
+  document.getElementById('payDate').value=localDT();
+  if(!document.getElementById('suspDate').value) document.getElementById('suspDate').value=dateToday();
+}
+
+let isAdminModeUnlocked = false;
+
+function switchTab(id){
+  if(!isAdminModeUnlocked && id !== 'sheet'){
+    id = 'sheet';
+  }
+  const u=getActiveUser();
+  if(isAdminModeUnlocked && u && u.tabs && u.tabs[id]===false){
+    const allowed=ALL_TABS.find(t=>u.tabs[t]!==false) || 'dashboard';
+    id=allowed;
+  }
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id===id));
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));
+  if(id==='tally')loadTally();
+  if(id==='sheet')renderQuickSheet();
+  if(id==='reports')runReport();
+}
+
+(function setupTripleClickAdmin(){
+  let clicks = [];
+  const titleEl = document.getElementById('appBrandTitle');
+  if(!titleEl) return;
+  titleEl.addEventListener('click', ()=>{
+    if(isAdminModeUnlocked) return;
+    const now = Date.now();
+    clicks = clicks.filter(t => now - t < 750);
+    clicks.push(now);
+    if(clicks.length >= 3){
+      clicks = [];
+      const uSel = document.getElementById('adminUnlockUserSelect');
+      if(uSel){
+        const curU = getActiveUser();
+        uSel.innerHTML = (db.users || []).map(usr =>
+          `<option value="${esc(usr.id)}" ${usr.id === curU.id ? 'selected' : ''}>${esc(usr.name)}${usr.role ? ' (' + esc(usr.role) + ')' : ''}</option>`
+        ).join('');
+      }
+      const inp = document.getElementById('adminPinEntryInput');
+      if(inp) inp.value = '';
+      document.getElementById('adminUnlockModal')?.classList.add('open');
+      setTimeout(()=>inp?.focus(), 50);
+    }
+  });
+})();
+
+window.closeAdminUnlockModal=()=>{
+  document.getElementById('adminUnlockModal')?.classList.remove('open');
+};
+
+window.verifyAdminUnlockPin=()=>{
+  const uSel = document.getElementById('adminUnlockUserSelect');
+  const chosenId = uSel ? uSel.value : db.activeUserId;
+  const targetUser = (db.users || []).find(u => u.id === chosenId) || getActiveUser();
+  const entered = (document.getElementById('adminPinEntryInput')?.value || '').trim();
+  const userPin = (targetUser.passcode || '').trim();
+  const fallbackAdminPin = (db.adminUnlockPin || '1234').trim();
+
+  // Match the selected user's passcode if set; if user has no passcode set, accept fallbackAdminPin (1234) or blank if user explicitly wants PIN-free profile
+  const isValid = userPin ? (entered === userPin) : (entered === fallbackAdminPin || entered === '');
+  if(isValid){
+    db.activeUserId = targetUser.id;
+    localStorage.setItem(KEY, JSON.stringify(db));
+    isAdminModeUnlocked = true;
+    closeAdminUnlockModal();
+    const nav = document.getElementById('mainNav');
+    if(nav) nav.style.display = '';
+    const lockBtn = document.getElementById('btnLockPublicMode');
+    if(lockBtn) lockBtn.style.display = '';
+    const syncB = document.getElementById('syncBadge');
+    if(syncB) syncB.style.display = '';
+    const sub = document.getElementById('headerSubtitle');
+    if(sub) sub.textContent = '1:Add Bill • 2:Suspense • 3:Payments • 4:Cash Tally • 5:Reports • Pending Dues • Quick Sheet • Dashboard';
+    renderAll();
+    // If Quick Sheet tab is hidden for this user, automatically switch to their first allowed tab
+    const activeTabId = document.querySelector('.tab.active')?.id || 'sheet';
+    if(targetUser.tabs && targetUser.tabs[activeTabId] === false){
+      const firstAllowed = ALL_TABS.find(t => targetUser.tabs[t] !== false) || 'sheet';
+      switchTab(firstAllowed);
+    }
+    toast('Unlocked as ' + targetUser.name + '!');
+  } else {
+    toast('Wrong PIN for ' + targetUser.name, 'err');
+  }
+};
+
+window.lockPublicMode=()=>{
+  isAdminModeUnlocked = false;
+  const nav = document.getElementById('mainNav');
+  if(nav) nav.style.display = 'none';
+  const lockBtn = document.getElementById('btnLockPublicMode');
+  if(lockBtn) lockBtn.style.display = 'none';
+  const syncB = document.getElementById('syncBadge');
+  if(syncB) syncB.style.display = 'none';
+  const sub = document.getElementById('headerSubtitle');
+  if(sub) sub.textContent = 'Daily Quick Sheet • Relief Cashier Entry & Cash Tally';
+  applyUserControls();
+  switchTab('sheet');
+  toast('Locked to Quick Sheet');
+};
+
+window.saveAdminUnlockPin=()=>{
+  const val = (document.getElementById('setAdminUnlockPin')?.value || '').trim();
+  if(!val){toast('Enter a valid PIN','err');return;}
+  db.adminUnlockPin = val;
+  saveDB();
+  toast('Admin Unlock PIN updated!');
+};
+
+function isUserEditingDenoms(){
+  const active = document.activeElement;
+  if(active && ['INPUT','SELECT','TEXTAREA'].includes(active.tagName)) return true;
+  if(window._denomEditUntil && Date.now() < window._denomEditUntil) return true;
+  return false;
+}
+
+['closingDenoms', 'billDenoms'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el){
+    el.addEventListener('focusin', () => { window._denomEditUntil = Date.now() + 5000; });
+    el.addEventListener('input', () => { window._denomEditUntil = Date.now() + 5000; });
+  }
+});
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && getCloudUrl() && !isUserEditingDenoms()){
+    pullFromCloud(true);
+  }
+});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+denomHTML('billDenoms','bd');
+denomHTML('closingDenoms','cd');
+setNow(false);
+
+attachAltCleanGuard(document.getElementById('billNo'));
+attachAltCleanGuard(document.getElementById('suspPerson'));
+attachAltCleanGuard(document.getElementById('suspReason'));
+attachAltCleanGuard(document.getElementById('payDesc'));
+
+// Parse comma-separated Bill No. & Add-ons (CCP, MSVALUE, SMP, OS)
+function isAddonToken(tok){
+  const up=String(tok||'').trim().toUpperCase();
+  return KNOWN_ADDONS.some(k=>up===k || up.startsWith(k+'-') || up.startsWith(k+' ') || up.startsWith(k+'/'));
+}
+
+function parseBillTokens(rawStr){
+  const parts=stripEmojiAndAltGarbage(rawStr).split(',').map(s=>s.trim()).filter(Boolean);
+  const seen=new Set();
+  const items=[];
+  parts.forEach(p=>{
+    const key=p.toUpperCase();
+    if(seen.has(key)) return;
+    seen.add(key);
+    items.push({token:p,isAddon:isAddonToken(p)});
+  });
+  return items;
+}
+
+function handleBillNoChange(){
+  const raw=document.getElementById('billNo')?.value||'';
+  const tokens=parseBillTokens(raw);
+  const splitWrap=document.getElementById('multiBillSplitWrap');
+  const rowsDiv=document.getElementById('multiBillRows');
+
+  if(tokens.length > 1){
+    const prevVals={};
+    rowsDiv.querySelectorAll('input[data-token]').forEach(inp=>{
+      prevVals[inp.dataset.token.toUpperCase()]=inp.value;
+    });
+    splitWrap.hidden=false;
+    rowsDiv.innerHTML=tokens.map((item,idx)=>{
+      const savedV=prevVals[item.token.toUpperCase()] ?? '';
+      const badge=item.isAddon ? `<span class="addon-tag">ADD-ON</span>` : `<span class="pill" style="font-size:11px;padding:1px 7px">BILL #${idx+1}</span>`;
+      return `<div class="multi-bill-row">
+        <div style="min-width:150px;font-weight:700">${esc(item.token)} ${badge}</div>
+        <div style="flex:1;max-width:210px">
+          <input type="number" min="0" step="0.01" data-token="${esc(item.token)}" data-addon="${item.isAddon?'1':'0'}" value="${esc(savedV)}" placeholder="Amount for ${esc(item.token)} (₹)" oninput="recalcMultiBillSum()" onkeydown="handleSplitInputTab(event,${idx},${tokens.length})">
+        </div>
+      </div>`;
+    }).join('');
+    recalcMultiBillSum();
+  } else {
+    splitWrap.hidden=true;
+    rowsDiv.innerHTML='';
+  }
+
+  updateBillLiveSearch(tokens);
+}
+
+window.handleSplitInputTab=(e,idx,totalCount)=>{
+  if(e.key==='Tab' && !e.shiftKey && idx===totalCount-1){
+    e.preventDefault();
+    document.getElementById('btnFullCash')?.focus();
+  }
+};
+window.recalcMultiBillSum=()=>{
+  const rowsDiv=document.getElementById('multiBillRows');
+  if(!rowsDiv) return;
+  let total=0;
+  rowsDiv.querySelectorAll('input[data-token]').forEach(inp=>{
+    total+=Math.max(0,Number(inp.value||0));
+  });
+  if(total > 0){
+    document.getElementById('billTotal').value=total.toFixed(2);
+    checkBill();
+  }
+};
+
+function updateBillLiveSearch(tokens){
+  const wrap=document.getElementById('billLiveSearchWrap');
+  const box=document.getElementById('billLiveSearchBox');
+  if(!wrap||!box) return;
+  const activeTokens=(tokens && tokens.length) ? tokens : parseBillTokens(document.getElementById('billNo')?.value||'');
+  if(!activeTokens.length){wrap.hidden=true;box.innerHTML='';return;}
+
+  const queries=activeTokens.map(t=>t.token.toLowerCase());
+  const matches=db.bills.filter(b=>{
+    const bNo=String(b.no||'').toLowerCase();
+    const bParent=String(b.parentBillNo||'').toLowerCase();
+    const bAddons=Array.isArray(b.addons)?b.addons.map(a=>String(a.name||'').toLowerCase()):[];
+    return queries.some(q=>bNo.includes(q) || bParent.includes(q) || bAddons.some(a=>a.includes(q)));
+  });
+
+  if(!matches.length){
+    wrap.hidden=false;
+    box.innerHTML=`No existing bill matching <strong>${esc(activeTokens.map(t=>t.token).join(', '))}</strong>.`;
+    return;
+  }
+  wrap.hidden=false;
+  box.innerHTML=`<strong>Existing Bill / Add-on Match (${matches.length}):</strong><br>`+matches.slice(0,6).map(b=>{
+    const diff=getBillDiff(b);
+    let st='Paid';
+    if(diff < -ROUND_OFF_LIMIT) st=`Due ${money(Math.abs(diff))}`;
+    else if(diff < -0.009) st=`R-Off ${money(Math.abs(diff))}`;
+    else if(diff > 0.009) st=`Extra ${money(diff)}`;
+    const parentInfo=b.parentBillNo ? ` <span class="addon-tag">Linked to ${esc(b.parentBillNo)}</span>` : '';
+    const addonSummary=(Array.isArray(b.addons)&&b.addons.length)
+      ? ' + ' + b.addons.map(a=>`<span class="addon-tag">${esc(a.name)}: ${money(a.amount)}</span>`).join(' ')
+      : '';
+    return `• <strong>#${esc(b.no)}</strong>${parentInfo}${addonSummary} (${getDate(b.date)}) — ${esc(b.cust||'—')} | Amt: ${money(b.total)} | Cash: ${money(b.cash)}, UPI: ${money(b.upi)}, Card: ${money(b.card)}, NEFT: ${money(b.neft||0)} | <strong>${st}</strong>`;
+  }).join('<br>');
+}
+
+document.getElementById('billNo').addEventListener('input',handleBillNoChange);
+
+function setupBillTabFlow(){
+  const billNoEl=document.getElementById('billNo');
+  const totalEl=document.getElementById('billTotal');
+  const btnCash=document.getElementById('btnFullCash');
+  const btnCard=document.getElementById('btnFullCard');
+  const cashEl=document.getElementById('billCash');
+  const saveBtn=document.getElementById('btnSaveBill');
+
+  billNoEl.addEventListener('keydown',e=>{
+    if(e.key==='Tab' && !e.shiftKey){
+      const splitInputs=Array.from(document.querySelectorAll('#multiBillRows input[data-token]'));
+      if(splitInputs.length > 0){
+        e.preventDefault();
+        splitInputs[0].focus();
+      }
+    }
+  });
+
+  totalEl.addEventListener('keydown',e=>{
+    if(e.key==='Tab' && !e.shiftKey){
+      e.preventDefault();
+      btnCash.focus();
+    }
+  });
+
+  btnCard.addEventListener('keydown',e=>{
+    if(e.key==='Tab' && !e.shiftKey && !quickFilledThisBill){
+      e.preventDefault();
+      cashEl.focus();
+    }
+  });
+
+  saveBtn.addEventListener('keydown',e=>{
+    if(e.key==='Tab' && e.shiftKey){
+      e.preventDefault();
+      if(quickFilledThisBill){
+        btnCard.focus();
+      }else{
+        document.getElementById('billNeft').focus();
+      }
+    }
+  });
+}
+setupBillTabFlow();
+
+window.quickFill=mode=>{
+  const total=val('billTotal');
+  if(total<=0){toast('Enter Total Bill Amount first','err');document.getElementById('billTotal').focus();return;}
+  document.getElementById('billCash').value=mode==='cash'?total:0;
+  document.getElementById('billUpi').value=mode==='upi'?total:0;
+  document.getElementById('billCard').value=mode==='card'?total:0;
+  document.getElementById('billNeft').value=mode==='neft'?total:0;
+  quickFilledThisBill=true;
+  checkBill();
+  setTimeout(()=>document.getElementById('btnSaveBill').focus(),10);
+};
+
+document.getElementById('billDenomToggle').onchange=e=>document.getElementById('billDenom').hidden=!e.target.checked;
+['billTotal','billCash','billUpi','billCard','billNeft'].forEach(id=>{
+  document.getElementById(id).oninput=()=>{
+    if(id!=='billTotal') quickFilledThisBill=false;
+    checkBill();
+  };
+});
+
+function getBillDiff(b){
+  if(b.difference!==undefined) return Number(b.difference);
+  const paid=Number(b.cash||0)+Number(b.upi||0)+Number(b.card||0)+Number(b.neft||0);
+  return Math.round((paid-Number(b.total||0))*100)/100;
+}
+
+function checkBill(){
+  const total=val('billTotal');
+  const split=val('billCash')+val('billUpi')+val('billCard')+val('billNeft');
+  const diff=Math.round((split-total)*100)/100;
+  const d=document.getElementById('billCheck');
+  const label=document.getElementById('billDifference');
+  d.textContent=`Bill: ${money(total)} • Received: ${money(split)}`;
+
+  if(diff < -ROUND_OFF_LIMIT){
+    label.textContent=`Pending Due (>₹9): ${money(Math.abs(diff))}`;
+    label.className='notice warning';
+    document.getElementById('billIsCredit').checked=true;
+  } else if(diff < -0.009){
+    label.textContent=`Round-off (≤₹9): ${money(Math.abs(diff))} (Settled)`;
+    label.className='notice positive';
+    document.getElementById('billIsCredit').checked=false;
+  } else if(diff > 0.009){
+    label.textContent=`Extra received: ${money(diff)}`;
+    label.className='notice warning';
+    document.getElementById('billIsCredit').checked=false;
+  } else {
+    label.textContent='Settled / Balance: ₹0.00';
+    label.className='notice positive';
+    document.getElementById('billIsCredit').checked=false;
+  }
+}
+
+document.getElementById('billForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!canDo('add')){toast('Current user does not have permission to add bills','err');return;}
+
+  const tokens=parseBillTokens(document.getElementById('billNo').value);
+  const cust=document.getElementById('billCust').value.trim();
+  const chosenDate=document.getElementById('billDateOnly').value || dateToday();
+  const chosenTime=document.getElementById('billTimeOnly').value || localTimeNow();
+  const date=`${chosenDate}T${chosenTime}`;
+  const grandTotal=val('billTotal'), cash=val('billCash'), upi=val('billUpi'), card=val('billCard'), neft=val('billNeft');
+
+  if(!tokens.length){toast('Enter valid Bill No.','err');document.getElementById('billNo').focus();return;}
+
+  let denominations=null;
+  if(document.getElementById('billDenomToggle').checked){
+    denominations=readDenoms('bd');
+    if(Math.abs(denomTotal(denominations)-cash)>.009){
+      toast('Denomination total must match Cash ('+money(cash)+')','err');return;
+    }
+  }
+
+  // Single bill token
+  if(tokens.length === 1){
+    const no=tokens[0].token;
+    if(!tokens[0].isAddon && db.bills.some(b=>!b.isAddon && b.no.toLowerCase()===no.toLowerCase()&&getDate(b.date)===chosenDate)){
+      toast('Bill number already exists on '+chosenDate+'!','err');return;
+    }
+    const diff=Math.round((cash+upi+card+neft-grandTotal)*100)/100;
+    const isDue=diff < -ROUND_OFF_LIMIT;
+    const roundOff=(diff >= -ROUND_OFF_LIMIT && diff < -0.009)?Math.abs(diff):0;
+
+    db.bills.push({
+      id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
+      no,cust,date,total:grandTotal,cash,upi,card,neft,difference:diff,roundOff,isDue,denominations,
+      isAddon:tokens[0].isAddon
+    });
+  } else {
+    // Multiple comma-separated bills and/or add-ons (CCP, MSVALUE, SMP, OS)
+    const splitInputs=Array.from(document.querySelectorAll('#multiBillRows input[data-token]'));
+    const entries=splitInputs.map(inp=>({
+      token:inp.dataset.token,
+      isAddon:inp.dataset.addon==='1',
+      amount:Math.max(0,Number(inp.value||0))
+    }));
+
+    if(entries.some(x=>x.amount<=0)){
+      toast('Enter individual amount (>0) for every comma-separated bill/add-on','err');
+      return;
+    }
+
+    const sumParts=Math.round(sum(entries,x=>x.amount)*100)/100;
+    if(Math.abs(sumParts - grandTotal) > 0.01){
+      toast(`Individual amounts (${money(sumParts)}) must equal Total (${money(grandTotal)})`,'err');
+      return;
+    }
+
+    // Duplicate check ONLY on non-addon primary bills
+    for(const item of entries){
+      if(!item.isAddon && db.bills.some(b=>!b.isAddon && b.no.toLowerCase()===item.token.toLowerCase()&&getDate(b.date)===chosenDate)){
+        toast(`Bill #${item.token} already exists on ${chosenDate}!`,'err');
+        return;
+      }
+    }
+
+    const primaryBills=entries.filter(x=>!x.isAddon);
+    const parentBillNo=primaryBills.length ? primaryBills.map(x=>x.token).join(', ') : '';
+    const addonsList=entries.filter(x=>x.isAddon).map(x=>({name:x.token,amount:x.amount}));
+
+    // Proportionally allocate Cash, UPI, Card, NEFT across the entries so totals & tally match 100%
+    let remCash=cash, remUpi=upi, remCard=card, remNeft=neft;
+    entries.forEach((item,idx)=>{
+      const isLast=(idx===entries.length-1);
+      const ratio=grandTotal>0 ? (item.amount/grandTotal) : 0;
+      const cShare=isLast ? Math.round(remCash*100)/100 : Math.round(cash*ratio*100)/100;
+      const uShare=isLast ? Math.round(remUpi*100)/100 : Math.round(upi*ratio*100)/100;
+      const kShare=isLast ? Math.round(remCard*100)/100 : Math.round(card*ratio*100)/100;
+      const nShare=isLast ? Math.round(remNeft*100)/100 : Math.round(neft*ratio*100)/100;
+      remCash-=cShare; remUpi-=uShare; remCard-=kShare; remNeft-=nShare;
+
+      const diff=Math.round((cShare+uShare+kShare+nShare-item.amount)*100)/100;
+      const isDue=diff < -ROUND_OFF_LIMIT;
+      const roundOff=(diff >= -ROUND_OFF_LIMIT && diff < -0.009)?Math.abs(diff):0;
+
+      db.bills.push({
+        id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'_'+idx,
+        no:item.token,
+        cust,
+        date,
+        total:item.amount,
+        cash:cShare,
+        upi:uShare,
+        card:kShare,
+        neft:nShare,
+        difference:diff,
+        roundOff,
+        isDue,
+        denominations:idx===0?denominations:null,
+        isAddon:item.isAddon,
+        parentBillNo:item.isAddon ? parentBillNo : '',
+        addons:!item.isAddon && idx===0 ? addonsList : []
+      });
+    });
+  }
+
+  saveDB();
+
+  document.getElementById('billNo').value='';
+  document.getElementById('billTotal').value='';
+  document.getElementById('billCust').value='';
+  quickFilledThisBill=false;
+  document.getElementById('billCash').value=0;
+  document.getElementById('billUpi').value=0;
+  document.getElementById('billCard').value=0;
+  document.getElementById('billNeft').value=0;
+  document.getElementById('billDenomToggle').checked=false;
+  document.getElementById('billDenom').hidden=true;
+  denomHTML('billDenoms','bd');
+  document.getElementById('billTimeOnly').value=localTimeNow();
+  checkBill();
+  handleBillNoChange();
+  document.getElementById('billNo').focus();
+  toast(`Saved ${tokens.map(t=>t.token).join(', ')} (${chosenDate})!`);
+};
+
+document.getElementById('clearBill').onclick=()=>{
+  document.getElementById('billForm').reset();
+  quickFilledThisBill=false;
+  document.getElementById('billCash').value=0;document.getElementById('billUpi').value=0;
+  document.getElementById('billCard').value=0;document.getElementById('billNeft').value=0;
+  document.getElementById('billDenom').hidden=true;denomHTML('billDenoms','bd');setNow(false);checkBill();handleBillNoChange();
+};
+
+// Payments
+document.getElementById('paymentForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!canDo('add')){toast('Current user cannot add payments','err');return;}
+  db.payments.push({
+    id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
+    date:document.getElementById('payDate').value,
+    type:document.getElementById('payType').value,
+    mode:'cash',
+    amount:val('payAmount'),
+    desc:document.getElementById('payDesc').value.trim(),
+    ref:document.getElementById('payRef').value.trim()
+  });
+  saveDB();
+  e.target.reset();
+  document.getElementById('payType').value='expense';
+  setNow(true);
+  document.getElementById('payAmount').focus();
+  toast('Payment saved!');
+};
+
+// Suspense
+document.getElementById('suspenseForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!canDo('add')){toast('Current user cannot add suspense','err');return;}
+  const person=stripEmojiAndAltGarbage(document.getElementById('suspPerson').value).trim();
+  if(!person){toast('Enter valid person/party name','err');document.getElementById('suspPerson').focus();return;}
+  db.suspense.push({
+    id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
+    date:document.getElementById('suspDate').value||dateToday(),
+    type:document.getElementById('suspType').value,
+    person,
+    amount:val('suspAmount'),
+    reason:document.getElementById('suspReason').value.trim(),
+    cleared:false,
+    clearedAt:null
+  });
+  saveDB();
+  e.target.reset();
+  document.getElementById('suspDate').value=dateToday();
+  document.getElementById('suspPerson').focus();
+  toast('Suspense entry saved!');
+};
+
+window.openSettleModal=id=>{
+  if(!canDo('edit')){toast('Current user cannot settle suspense','err');return;}
+  const s=db.suspense.find(x=>x.id===id); if(!s)return;
+  activeSettleId=id;
+  const amt=Number(s.amount||0);
+  document.getElementById('settleModalDesc').textContent=`${s.person} • Original Suspense: ${money(amt)} (${s.reason||'No reason'})`;
+  document.getElementById('settleVoucherAmt').value=amt.toFixed(2);
+  document.getElementById('settleReturnedAmt').value='0.00';
+  document.getElementById('settleClearedDate').value=dateToday();
+  document.getElementById('settleRecordExpense').checked=true;
+  recalcSettleModal();
+  document.getElementById('settleModal').classList.add('open');
+  document.getElementById('settleVoucherAmt').focus();
+};
+
+window.closeSettleModal=()=>{
+  activeSettleId=null;
+  document.getElementById('settleModal').classList.remove('open');
+};
+
+window.recalcSettleModal=()=>{
+  const s=db.suspense.find(x=>x.id===activeSettleId); if(!s)return;
+  const orig=Number(s.amount||0);
+  const vAmt=Math.max(0,val('settleVoucherAmt'));
+  const rAmt=Math.max(0,val('settleReturnedAmt'));
+  const rem=Math.round((orig - vAmt - rAmt)*100)/100;
+  const prev=document.getElementById('settleStatusPreview');
+  if(rem > 0.009){
+    prev.className='notice warning';
+    prev.textContent=`Remaining Pending Suspense: ${money(rem)} (Stays pending until change/settlement is completed)`;
+  } else if(rem < -0.009){
+    prev.className='notice warning';
+    prev.textContent=`Exceeded by ${money(Math.abs(rem))} (Check Voucher & Returned amounts)`;
+  } else {
+    prev.className='notice positive';
+    prev.textContent='Fully Settled & Cleared (₹0.00 remaining)';
+  }
+};
+
+window.confirmSettleSuspense=()=>{
+  const s=db.suspense.find(x=>x.id===activeSettleId); if(!s)return;
+  const orig=Number(s.amount||0);
+  const vAmt=Math.max(0,val('settleVoucherAmt'));
+  const rAmt=Math.max(0,val('settleReturnedAmt'));
+  const settledNow=vAmt + rAmt;
+  if(settledNow <= 0){toast('Enter Voucher or Returned amount','err');return;}
+  if(settledNow - orig > 0.009){toast('Settled amount cannot exceed '+money(orig),'err');return;}
+
+  if(vAmt > 0 && document.getElementById('settleRecordExpense').checked && s.type==='out'){
+    db.payments.push({
+      id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+'_p',
+      date:localDT(),
+      type:'expense',
+      mode:'cash',
+      amount:vAmt,
+      desc:`Suspense Bill/Voucher: ${s.person}${s.reason?' ('+s.reason+')':''}`,
+      ref:'SUSP-SETTLE'
+    });
+  }
+
+  const chosenClearDate=document.getElementById('settleClearedDate')?.value||dateToday();
+  const rem=Math.round((orig - settledNow)*100)/100;
+  if(rem > 0.009){
+    db.suspense.push({
+      id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+'_c',
+      date:s.date,
+      type:s.type,
+      person:s.person,
+      amount:settledNow,
+      reason:`${s.reason||''} [Bill: ${money(vAmt)}, Ret: ${money(rAmt)}]`.trim(),
+      cleared:true,
+      clearedAt:chosenClearDate
+    });
+    s.amount=rem;
+    s.reason=`${s.reason||''} (Bal change pending)`.trim();
+    saveDB();
+    toast(`Settled ${money(settledNow)} on ${chosenClearDate}. ${money(rem)} remains pending!`);
+  } else {
+    s.cleared=true;
+    s.clearedAt=chosenClearDate;
+    s.reason=`${s.reason||''} [Bill: ${money(vAmt)}, Ret: ${money(rAmt)}]`.trim();
+    saveDB();
+    toast('Suspense settled & cleared on '+chosenClearDate+'!');
+  }
+  closeSettleModal();
+};
+
+window.reopenSuspense=id=>{
+  if(!canDo('edit')){toast('Current user cannot edit suspense','err');return;}
+  const s=db.suspense.find(x=>x.id===id); if(!s)return;
+  s.cleared=false;
+  s.clearedAt=null;
+  saveDB();
+  toast('Suspense reopened');
+};
+
+window.editSuspense=id=>{
+  if(!canDo('edit')){toast('Current user cannot edit suspense','err');return;}
+  const s=db.suspense.find(x=>x.id===id); if(!s)return;
+  const person=prompt('Amount Paid To / Party',s.person||''); if(person===null)return;
+  const cleanPerson=stripEmojiAndAltGarbage(person).trim();
+  if(!cleanPerson){toast('Enter valid party name','err');return;}
+  const amtStr=prompt('Amount (₹)',s.amount); if(amtStr===null)return;
+  const amt=Number(amtStr);
+  if(!Number.isFinite(amt)||amt<=0){toast('Enter valid amount','err');return;}
+  const reason=prompt('Reason / Details',s.reason||''); if(reason===null)return;
+  const dt=prompt('Date (YYYY-MM-DD)',s.date||dateToday()); if(dt===null)return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt.trim())){toast('Use YYYY-MM-DD date format','err');return;}
+  const typeInput=prompt('Type: enter "out" for Less: Suspense (-) or "in" for Add: Not Receipted (+)',s.type||'out');
+  if(typeInput===null)return;
+  const cleanType=typeInput.trim().toLowerCase()==='in'?'in':'out';
+  s.person=cleanPerson;
+  s.amount=amt;
+  s.reason=stripEmojiAndAltGarbage(reason).trim();
+  s.date=dt.trim();
+  s.type=cleanType;
+  saveDB();
+  toast('Suspense entry updated!');
+};
+
+window.deleteSuspense=id=>{
+  if(!canDo('delete')){toast('Current user cannot delete entries','err');return;}
+  const s=db.suspense.find(x=>x.id===id);
+  if(confirm('Delete this suspense entry?')){
+    if(s && s.qsUid && db.quickSheets && db.quickSheets[s.date]){
+      const qr=(db.quickSheets[s.date].right||[]).find(r=>r.uid===s.qsUid);
+      if(qr) qr.adminLocked=true;
+    }
+    db.suspense=db.suspense.filter(x=>x.id!==id);
+    saveDB();toast('Suspense deleted');
+  }
+};
+
+// Cash Tally
+window.pullPrevClosingOpening=()=>{
+  const d=document.getElementById('tallyDate').value||dateToday();
+  const prev=getPrevClosing(d);
+  if(!prev){toast('No previous closing tally found before '+d,'err');return;}
+  document.getElementById('actualOpeningCash').value=Number(prev.closing.actual||0).toFixed(2);
+  denomHTML('closingDenoms','cd',prev.closing.denoms||{});
+  updateTally();
+  toast(`Loaded ${money(prev.closing.actual)} from ${prev.date} closing!`);
+};
+
+function loadTally(){
+  const d=document.getElementById('tallyDate').value||dateToday();
+  document.getElementById('tallyDate').value=d;
+  document.getElementById('actualOpeningCash').value=actualOpening(d);
+  document.getElementById('openingCash').value=opening(d);
+  document.getElementById('cashToCard').value=cashToCardOn(d);
+
+  if(!isUserEditingDenoms()){
+    const c=db.closings[d];
+    const prev=getPrevClosing(d);
+    const initialDenoms=c?.denoms || (prev?.closing?.denoms||{});
+    denomHTML('closingDenoms','cd',initialDenoms);
+    document.getElementById('cutNotesAmt').value=c?.cutNotes ?? prev?.closing?.cutNotes ?? 0;
+  }
+  updateTally();
+}
+
+document.getElementById('tallyDate').value=dateToday();
+document.getElementById('tallyDate').onchange=loadTally;
+
+['closingDenoms','cutNotesAmt','actualOpeningCash','openingCash','cashToCard'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.addEventListener('input',updateTally);
+});
+
+function diffColorClass(diff){
+  if(diff < -0.009) return 'negative';
+  return 'positive';
+}
+
+function updateTally(){
+  const d=document.getElementById('tallyDate').value||dateToday();
+  const c=calcDay(d);
+  const actOpen=val('actualOpeningCash');
+  const realBook=val('openingCash');
+  const c2c=val('cashToCard');
+  const counterExp=actOpen + c.cash - c.cashOutPaid - c.daySuspOutTotal + c.daySuspInTotal;
+  const stmtExp=realBook - c2c - c.suspOutTotal + c.suspInTotal;
+
+  const notesSum=denomTotal(readDenoms('cd'));
+  const cutNotes=val('cutNotesAmt');
+  const actual=notesSum + cutNotes;
+  const counterDiff=actual - counterExp;
+  const stmtDiff=actual - stmtExp;
+
+  document.getElementById('closingCashManual').value=notesSum.toFixed(2);
+  document.getElementById('actualCash').textContent=money(actual);
+  document.getElementById('counterExpectedCash').textContent=money(counterExp);
+  document.getElementById('counterExpectedActualSub').textContent='Actual Cash: '+money(actual);
+  document.getElementById('counterCashDiff').textContent=money(counterDiff);
+  document.getElementById('counterCashDiff').className='metric '+diffColorClass(counterDiff);
+
+  document.getElementById('expectedCash').textContent=money(stmtExp);
+  document.getElementById('stmtExpectedActualSub').textContent='Actual Cash: '+money(actual);
+  document.getElementById('cashDiff').textContent=money(stmtDiff);
+  document.getElementById('cashDiff').className='metric '+diffColorClass(stmtDiff);
+  document.getElementById('tallySuspBadge').textContent=`-${money(c.suspOutTotal)} / +${money(c.suspInTotal)}`;
+
+  document.getElementById('cashCalc').innerHTML=`<table><tbody>
+    <tr><th colspan="2" style="background:#eef6f7;color:#0f4c5c">A. COUNTER FLOW TALLY (Opening + Collected − Paid − Day Suspense + Day Not Receipted)</th></tr>
+    <tr><td>Actual Opening Cash</td><td>${money(actOpen)}</td></tr>
+    <tr><td>Add: Cash Collected (Bills)</td><td class="positive">+ ${money(c.cash)}</td></tr>
+    <tr><td>Less: Net Cash Payments / Out</td><td class="negative">- ${money(c.cashOutPaid)}</td></tr>
+    <tr><td>Less: SUSPENSE (This Date Only)</td><td class="negative">- ${money(c.daySuspOutTotal)} (${c.daySuspOutList.length} items)</td></tr>
+    <tr><td>Add: ADVANCE COLLECTED BUT NOT RECEIPTED (This Date Only)</td><td class="positive">+ ${money(c.daySuspInTotal)} (${c.daySuspInList.length} items)</td></tr>
+    <tr><th>EXPECTED COUNTER CASH</th><th>${money(counterExp)}</th></tr>
+    <tr><td>Actual Cash</td><td><strong>${money(actual)}</strong></td></tr>
+    <tr><th>COUNTER DIFFERENCE (Actual − Counter Expected)</th><th class="${diffColorClass(counterDiff)}">${money(counterDiff)}</th></tr>
+
+    <tr><th colspan="2" style="background:#eef6f7;color:#0f4c5c">B. REALBOOK STATEMENT TALLY (RealBook − Card − All Pending Suspense + Not Receipted)</th></tr>
+    <tr><td><strong>REAL BOOK BALANCE</strong></td><td><strong>${money(realBook)}</strong></td></tr>
+    <tr><td>Less: CASH TO CARD</td><td class="negative">- ${money(c2c)}</td></tr>
+    <tr><td>Less: SUSPENSE (Pending Out)</td><td class="negative">- ${money(c.suspOutTotal)} (${c.suspOutList.length} items)</td></tr>
+    <tr><td>Add: ADVANCE COLLECTED BUT NOT RECEIPTED (+)</td><td class="positive">+ ${money(c.suspInTotal)} (${c.suspInList.length} items)</td></tr>
+    <tr><th>EXPECTED STATEMENT CASH</th><th>${money(stmtExp)}</th></tr>
+    <tr><td>Actual Cash</td><td><strong>${money(actual)}</strong></td></tr>
+    <tr><th>STATEMENT DIFFERENCE (Actual − Statement Expected)</th><th class="${diffColorClass(stmtDiff)}">${money(stmtDiff)}</th></tr>
+
+    <tr><th colspan="2" style="background:#f8faf9">C. PHYSICAL CASH COUNT (500 to 1 + Cutnotes)</th></tr>
+    <tr><td>Denomination Notes Total</td><td>${money(notesSum)}</td></tr>
+    <tr><td>Cutnotes / Soiled Notes</td><td>${money(cutNotes)}</td></tr>
+    <tr><th>ACTUAL CASH IN HAND</th><th>${money(actual)}</th></tr>
+  </tbody></table>`;
+}
+
+document.getElementById('saveClosing').onclick=()=>{
+  if(!canDo('tallySave')){toast('Current user cannot save closing tally','err');return;}
+  const d=document.getElementById('tallyDate').value||dateToday();
+  db.actualOpenings[d]=val('actualOpeningCash');
+  db.openings[d]=val('openingCash');
+  db.cashToCard[d]=val('cashToCard');
+  const denoms=readDenoms('cd');
+  const notesSum=denomTotal(denoms);
+  const cutNotes=val('cutNotesAmt');
+  const actual=notesSum+cutNotes;
+  const c=calcDay(d);
+  db.closings[d]={
+    denoms,
+    closingCashManual:notesSum,
+    cutNotes,
+    actual,
+    counterExpected:c.counterExpected,
+    expected:c.expected,
+    diff:actual-c.expected,
+    savedAt:new Date().toISOString()
+  };
+  saveDB();
+  document.getElementById('tallyMsg').textContent=`Saved ${d} • Actual: ${money(actual)} • Counter Diff: ${money(actual-c.counterExpected)} • Statement Diff: ${money(actual-c.expected)}`;
+  updateTally();
+  toast('Cash Tally saved for '+d+'!');
+};
+
+// Tables & Renderers
+function table(headers,rows){
+  if(!rows.length)return '<div class="empty">No records found / ದಾಖಲೆಗಳಿಲ್ಲ</div>';
+  return '<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
+
+function renderBills(target,bs,actions=false){
+  const allowEdit=canDo('edit'), allowDel=canDo('delete');
+  document.getElementById(target).innerHTML=table(
+    ['Date / Time','Bill No.','Customer / Veh','Bill Amt','Cash','UPI','Card','NEFT','Status',...(actions?['Action']:[])],
+    bs.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(b=>{
+      const diff=getBillDiff(b);
+      let status='<span class="pill">Paid</span>';
+      if(diff < -ROUND_OFF_LIMIT) status=`<span class="pill due">Due ${money(Math.abs(diff))}</span>`;
+      else if(diff < -0.009) status=`<span class="pill">R-Off ${money(Math.abs(diff))}</span>`;
+      else if(diff > 0.009) status=`<span class="pill warn">Extra ${money(diff)}</span>`;
+      const addonBadge=b.isAddon ? `<span class="addon-tag">ADD-ON${b.parentBillNo?' • '+esc(b.parentBillNo):''}</span>` : '';
+      return `<tr>
+        <td>${b.date.replace('T',' ')}</td>
+        <td><strong>${esc(b.no)}</strong>${addonBadge}</td>
+        <td>${esc(b.cust||'—')}</td>
+        <td>${money(b.total)}</td>
+        <td>${money(b.cash)}</td>
+        <td>${money(b.upi)}</td>
+        <td>${money(b.card)}</td>
+        <td>${money(b.neft||0)}</td>
+        <td>${status}</td>
+        ${actions?`<td>${allowEdit?`<button class="secondary small" onclick="editBill('${b.id}')">Edit</button> `:''}${allowDel?`<button class="danger small" onclick="deleteBill('${b.id}')">Del</button>`:''}</td>`:''}
+      </tr>`;
+    })
+  );
+}
+
+function renderPending(){
+  const dues=db.bills.filter(b=>getBillDiff(b) < -ROUND_OFF_LIMIT);
+  const totalDue=sum(dues,b=>Math.abs(getBillDiff(b)));
+  document.getElementById('dueCountBadge').textContent=dues.length;
+  document.getElementById('mDueTotal').textContent=money(totalDue);
+  document.getElementById('pendingSummaryPill').textContent='Total Due: '+money(totalDue);
+
+  const allowEdit=canDo('edit'), allowDel=canDo('delete');
+  document.getElementById('pendingTable').innerHTML=table(
+    ['Date','Bill No.','Customer / Veh','Total Bill','Paid','Balance Due','Settle Via','Action'],
+    dues.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(b=>{
+      const paid=Number(b.cash||0)+Number(b.upi||0)+Number(b.card||0)+Number(b.neft||0);
+      const due=Math.abs(getBillDiff(b));
+      return `<tr>
+        <td>${b.date.replace('T',' ')}</td>
+        <td><strong>${esc(b.no)}</strong></td>
+        <td>${esc(b.cust||'—')}</td>
+        <td>${money(b.total)}</td>
+        <td>${money(paid)}</td>
+        <td class="negative"><strong>${money(due)}</strong></td>
+        <td>
+          ${allowEdit?`<button class="small" onclick="settleDue('${b.id}','cash')">Cash</button>
+          <button class="secondary small" onclick="settleDue('${b.id}','upi')">UPI</button>
+          <button class="secondary small" onclick="settleDue('${b.id}','card')">Card</button>
+          <button class="secondary small" onclick="settleDue('${b.id}','neft')">NEFT</button>`:'—'}
+        </td>
+        <td>
+          ${allowEdit?`<button class="secondary small" onclick="editBill('${b.id}')">Edit</button> `:''}
+          ${allowDel?`<button class="danger small" onclick="deleteBill('${b.id}')">Del</button>`:''}
+        </td>
+      </tr>`;
+    })
+  );
+}
+
+window.settleDue=(id,mode)=>{
+  if(!canDo('edit')){toast('Current user cannot settle dues','err');return;}
+  const b=db.bills.find(x=>x.id===id); if(!b)return;
+  const due=Math.abs(getBillDiff(b));
+  if(!confirm(`Settle ${money(due)} for Bill #${b.no} via ${mode.toUpperCase()}?`))return;
+  const origDate=getDate(b.date);
+  const today=dateToday();
+  b.adminLocked = true;
+  lockMatchingQuickSheetRows(origDate, b.no, b.qsUid);
+  if(origDate===today){
+    b[mode]=Number(b[mode]||0)+due;
+    b.difference=0; b.isDue=false;
+  }else{
+    b.difference=0; b.isDue=false;
+    b.settledOn=today;
+    b.settledMode=mode;
+    b.settledAmount=due;
+    const settlementBill={
+      id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'_due',
+      no:`${b.no}-DUE`,
+      cust:b.cust||'',
+      date:`${today}T${localTimeNow()}`,
+      total:due,
+      cash:mode==='cash'?due:0,
+      upi:mode==='upi'?due:0,
+      card:mode==='card'?due:0,
+      neft:mode==='neft'?due:0,
+      difference:0,
+      roundOff:0,
+      isDue:false,
+      isDueSettlement:true,
+      parentBillId:b.id
+    };
+    db.bills.push(settlementBill);
+  }
+  saveDB();
+  toast(`Bill #${b.no} settled via ${mode.toUpperCase()} (${today})!`);
+};
+
+function renderSuspense(){
+  const pendingList=db.suspense.filter(s=>!s.cleared);
+  const clearedList=db.suspense.filter(s=>s.cleared);
+  document.getElementById('suspenseCountBadge').textContent=pendingList.length;
+  const allowEdit=canDo('edit'), allowDel=canDo('delete');
+
+  document.getElementById('suspensePendingTable').innerHTML=table(
+    ['Date','Effect','Person / Party','Amount','Reason / Ref','Action'],
+    pendingList.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(s=>`<tr>
+      <td>${esc(s.date)}</td>
+      <td>${s.type==='in'?'<span class="pill">Not Receipted (+)</span>':'<span class="pill due">Suspense Out (-)</span>'}</td>
+      <td><strong>${esc(s.person)}</strong></td>
+      <td class="${s.type==='in'?'positive':'negative'}"><strong>${money(s.amount)}</strong></td>
+      <td>${esc(s.reason||'—')}</td>
+      <td>
+        ${allowEdit?`<button class="small" onclick="openSettleModal('${s.id}')">Settle / Clear</button>
+        <button class="secondary small" onclick="editSuspense('${s.id}')">Edit</button> `:''}
+        ${allowDel?`<button class="danger small" onclick="deleteSuspense('${s.id}')">Del</button>`:''}
+      </td>
+    </tr>`)
+  );
+
+  document.getElementById('suspenseClearedTable').innerHTML=table(
+    ['Date','Effect','Person / Party','Amount','Reason','Cleared On','Action'],
+    clearedList.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(s=>`<tr>
+      <td>${esc(s.date)}</td>
+      <td>${s.type==='in'?'Not Receipted (+)':'Suspense Out (-)'}</td>
+      <td>${esc(s.person)}</td>
+      <td>${money(s.amount)}</td>
+      <td>${esc(s.reason||'—')}</td>
+      <td><span class="pill">Cleared ${esc(s.clearedAt||'')}</span></td>
+      <td>
+        ${allowEdit?`<button class="secondary small" onclick="reopenSuspense('${s.id}')">Reopen</button> `:''}
+        ${allowDel?`<button class="danger small" onclick="deleteSuspense('${s.id}')">Del</button>`:''}
+      </td>
+    </tr>`)
+  );
+}
+
+function renderPayments(target,ps,actions=false){
+  const allowDel=canDo('delete');
+  document.getElementById(target).innerHTML=table(
+    ['Date / Time','Type','Description','Amount',...(actions?['Action']:[])],
+    ps.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<tr>
+      <td>${p.date.replace('T',' ')}</td>
+      <td>${esc(p.type)}</td>
+      <td>${esc(p.desc||'')}${p.ref?' • Ref: '+esc(p.ref):''}</td>
+      <td>${money(p.amount)}</td>
+      ${actions?`<td>${allowDel?`<button class="danger small" onclick="deletePayment('${p.id}')">Delete</button>`:''}</td>`:''}
+    </tr>`)
+  );
+}
+
+window.editBill=id=>{
+  if(!canDo('edit')){toast('Current user cannot edit bills','err');return;}
+  const b=db.bills.find(x=>x.id===id);if(!b)return;
+  const dt=prompt('Bill Date (YYYY-MM-DD)',getDate(b.date));if(dt===null)return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt.trim())){toast('Use YYYY-MM-DD date format','err');return;}
+  const no=prompt('Bill number',b.no);if(no===null)return;
+  const cust=prompt('Customer / Vehicle',b.cust||'');if(cust===null)return;
+  const total=prompt('Bill amount',b.total);if(total===null)return;
+  const cash=prompt('Cash amount',b.cash);if(cash===null)return;
+  const upi=prompt('UPI amount',b.upi||0);if(upi===null)return;
+  const card=prompt('Card amount',b.card||0);if(card===null)return;
+  const neft=prompt('NEFT amount',b.neft||0);if(neft===null)return;
+  const nums=[total,cash,upi,card,neft].map(Number);
+  if(nums.some(n=>!Number.isFinite(n)||n<0)){toast('Invalid amounts','err');return;}
+  const oldDate=getDate(b.date);
+  const oldNo=b.no;
+  const timePart=(b.date||'').includes('T')?b.date.split('T')[1]:localTimeNow();
+  b.date=`${dt.trim()}T${timePart}`;
+  b.no=no.trim();b.cust=cust.trim();b.total=nums[0];b.cash=nums[1];b.upi=nums[2];b.card=nums[3];b.neft=nums[4];
+  b.difference=Math.round((b.cash+b.upi+b.card+b.neft-b.total)*100)/100;
+  b.isDue=b.difference < -ROUND_OFF_LIMIT;
+  b.adminLocked=true;
+  lockMatchingQuickSheetRows(oldDate, oldNo, b.qsUid);
+  lockMatchingQuickSheetRows(dt.trim(), b.no, b.qsUid);
+  saveDB();toast('Bill updated & locked from Quick Sheet overwrite');
+};
+window.deleteBill=id=>{
+  if(!canDo('delete')){toast('Current user cannot delete bills','err');return;}
+  const b=db.bills.find(x=>x.id===id);
+  if(confirm('Delete this bill?')){
+    if(b) lockMatchingQuickSheetRows(getDate(b.date), b.no, b.qsUid);
+    db.bills=db.bills.filter(x=>x.id!==id);saveDB();toast('Bill deleted & locked')
+  }
+};
+window.deletePayment=id=>{
+  if(!canDo('delete')){toast('Current user cannot delete payments','err');return;}
+  if(confirm('Delete this payment?')){db.payments=db.payments.filter(x=>x.id!==id);saveDB();toast('Payment deleted')}
+};
+
+function renderDashboard(){
+  const d=dateToday(), c=calcDay(d);
+  document.getElementById('mBills').textContent=c.bs.length;
+  document.getElementById('mSales').textContent=money(c.sales);
+  document.getElementById('mCash').textContent=money(c.expected);
+  document.getElementById('mCashSales').textContent=money(c.cash);
+  document.getElementById('mUpi').textContent=money(c.upi);
+  document.getElementById('mCard').textContent=money(c.card);
+  document.getElementById('mNeft').textContent=money(c.neft);
+  document.getElementById('mActualOpening').textContent=money(c.actOpen);
+  document.getElementById('mOpening').textContent=money(c.realBook);
+  document.getElementById('mSuspOut').textContent=money(c.suspOutTotal);
+  document.getElementById('mSuspIn').textContent=money(c.suspInTotal);
+  renderBills('recentBills',c.bs,true);
+}
+
+// Users, Theme & Permissions Controls
+function applyThemeClass(themeName){
+  const themeClasses=['theme-cyan-white','theme-teal-orange','theme-navy-steel','theme-ivory-amber','theme-midnight-dark','theme-obsidian-dark'];
+  document.body.classList.remove(...themeClasses);
+  if(themeName && themeName!=='default'){
+    document.body.classList.add('theme-'+themeName);
+  }
+}
+
+window.previewTheme=t=>applyThemeClass(t);
+
+function applyUserControls(){
+  const u=getActiveUser();
+  const activeTheme=u.theme || db.theme || 'default';
+  applyThemeClass(activeTheme);
+
+  const lbl=document.getElementById('headerBranchUser');
+  if(lbl){
+    if(isAdminModeUnlocked){
+      const parts=[];
+      if(db.counterLabel) parts.push(db.counterLabel);
+      if(u && u.name) parts.push('User: '+u.name);
+      lbl.textContent=parts.length ? '| '+parts.join(' • ') : '';
+    } else {
+      lbl.textContent=db.counterLabel ? '| '+db.counterLabel : '';
+    }
+  }
+
+  // Tab visibility enforcement
+  document.querySelectorAll('nav#mainNav button[data-tab]').forEach(btn=>{
+    const t=btn.dataset.tab;
+    const visible=(!u.tabs) || (u.tabs[t]!==false);
+    btn.style.display=visible ? '' : 'none';
+  });
+
+  // Action button enforcement
+  const btnSaveBill=document.getElementById('btnSaveBill');
+  const btnSaveSusp=document.getElementById('btnSaveSuspense');
+  const btnSavePay=document.getElementById('btnSavePayment');
+  const btnSaveClose=document.getElementById('saveClosing');
+  const btnTallyXlsx=document.getElementById('tallyExcelBtn');
+  const btnRepXlsx=document.getElementById('excelReportBtn');
+  if(btnSaveBill) btnSaveBill.style.display=canDo('add')?'':'none';
+  if(btnSaveSusp) btnSaveSusp.style.display=canDo('add')?'':'none';
+  if(btnSavePay) btnSavePay.style.display=canDo('add')?'':'none';
+  if(btnSaveClose) btnSaveClose.style.display=canDo('tallySave')?'':'none';
+  if(btnTallyXlsx) btnTallyXlsx.style.display=canDo('export')?'':'none';
+  if(btnRepXlsx) btnRepXlsx.style.display=canDo('export')?'':'none';
+
+  // Quick user switcher in header
+  const qSel=document.getElementById('quickUserSwitcher');
+  const sSel=document.getElementById('setActiveUserSelect');
+  const optionsHtml=db.users.map(usr=>`<option value="${esc(usr.id)}" ${usr.id===u.id?'selected':''}>${esc(usr.name)}${usr.role?' ('+esc(usr.role)+')':''}</option>`).join('');
+  if(qSel) qSel.innerHTML=optionsHtml;
+  if(sSel) sSel.innerHTML=optionsHtml;
+
+  const cInp=document.getElementById('setCounterLabel');
+  const tInp=document.getElementById('setAppTheme');
+  const pInp=document.getElementById('setAdminUnlockPin');
+  if(cInp && document.activeElement!==cInp) cInp.value=db.counterLabel||'';
+  if(tInp && document.activeElement!==tInp) tInp.value=activeTheme;
+  if(pInp && document.activeElement!==pInp) pInp.value=db.adminUnlockPin||'1234';
+  const bdCb=document.getElementById('setAllowQsBackDateEdit');
+  if(bdCb && document.activeElement!==bdCb) bdCb.checked=Boolean(db.allowQsBackDateEdit);
+
+  renderUsersTable();
+}
+
+window.switchActiveUser=userId=>{
+  const target=db.users.find(u=>u.id===userId);
+  if(!target) return;
+  db.activeUserId=target.id;
+  localStorage.setItem(KEY,JSON.stringify(db));
+  renderAll();
+  const activeTab=document.querySelector('.tab.active')?.id||'sheet';
+  switchTab(activeTab);
+  toast('Switched user to '+target.name);
+};
+
+window.saveGeneralSettings=()=>{
+  db.counterLabel=document.getElementById('setCounterLabel').value.trim();
+  const chosenTheme=document.getElementById('setAppTheme').value;
+  db.theme=chosenTheme;
+  const u=getActiveUser();
+  if(u) u.theme=chosenTheme;
+  saveDB();
+  toast('Branch & Theme saved!');
+};
+
+window.saveUserForm=()=>{
+  const editId=document.getElementById('editUserId').value.trim();
+  const name=document.getElementById('uFormName').value.trim();
+  if(!name){toast('Enter User Name','err');document.getElementById('uFormName').focus();return;}
+  const role=document.getElementById('uFormRole').value.trim();
+  const passcode=document.getElementById('uFormPasscode').value.trim();
+  const theme=document.getElementById('uFormTheme').value;
+
+  const tabs={};
+  document.querySelectorAll('#uTabsPermGrid input[data-perm-tab]').forEach(cb=>{
+    tabs[cb.dataset.permTab]=cb.checked;
+  });
+  const actions={};
+  document.querySelectorAll('#uActionsPermGrid input[data-perm-act]').forEach(cb=>{
+    actions[cb.dataset.permAct]=cb.checked;
+  });
+
+  if(editId){
+    const existing=db.users.find(u=>u.id===editId);
+    if(existing){
+      existing.name=name;
+      existing.role=role;
+      existing.passcode=passcode;
+      existing.theme=theme;
+      existing.tabs=tabs;
+      existing.actions=actions;
+    }
+    toast('User updated: '+name);
+  } else {
+    const newId='user_'+Date.now();
+    db.users.push({id:newId,name,role,passcode,theme,tabs,actions});
+    toast('New user added: '+name);
+  }
+  resetUserForm();
+  saveDB();
+};
+
+window.editUserEntry=id=>{
+  const u=db.users.find(x=>x.id===id);
+  if(!u) return;
+  document.getElementById('editUserId').value=u.id;
+  document.getElementById('uFormName').value=u.name||'';
+  document.getElementById('uFormRole').value=u.role||'';
+  document.getElementById('uFormPasscode').value=u.passcode||'';
+  document.getElementById('uFormTheme').value=u.theme||'default';
+  document.querySelectorAll('#uTabsPermGrid input[data-perm-tab]').forEach(cb=>{
+    cb.checked=(!u.tabs) || (u.tabs[cb.dataset.permTab]!==false);
+  });
+  document.querySelectorAll('#uActionsPermGrid input[data-perm-act]').forEach(cb=>{
+    cb.checked=(!u.actions) || (u.actions[cb.dataset.permAct]!==false);
+  });
+  document.getElementById('uFormName').focus();
+};
+
+window.deleteUserEntry=id=>{
+  if(db.users.length<=1){toast('At least one user must remain','err');return;}
+  if(!confirm('Delete this user?')) return;
+  db.users=db.users.filter(u=>u.id!==id);
+  if(db.activeUserId===id) db.activeUserId=db.users[0].id;
+  saveDB();
+  toast('User removed');
+};
+
+window.resetUserForm=()=>{
+  document.getElementById('editUserId').value='';
+  document.getElementById('uFormName').value='';
+  document.getElementById('uFormRole').value='';
+  document.getElementById('uFormPasscode').value='';
+  document.getElementById('uFormTheme').value='default';
+  document.querySelectorAll('#uTabsPermGrid input[data-perm-tab]').forEach(cb=>cb.checked=true);
+  document.querySelectorAll('#uActionsPermGrid input[data-perm-act]').forEach(cb=>cb.checked=true);
+};
+
+function renderUsersTable(){
+  const wrap=document.getElementById('usersListTable');
+  if(!wrap) return;
+  wrap.innerHTML=table(
+    ['User Name','Role','Theme','Passcode','Visible Tabs','Allowed Actions','Manage'],
+    db.users.map(u=>{
+      const visTabs=ALL_TABS.filter(t=>!u.tabs || u.tabs[t]!==false).join(', ');
+      const acts=Object.entries(u.actions||{}).filter(([,v])=>v!==false).map(([k])=>k).join(', ');
+      const isCur=u.id===db.activeUserId;
+      return `<tr>
+        <td><strong>${esc(u.name)}</strong> ${isCur?'<span class="pill">Active</span>':''}</td>
+        <td>${esc(u.role||'—')}</td>
+        <td>${esc(u.theme||'default')}</td>
+        <td>${(u.passcode||'').trim()?'🔒 Set':'None'}</td>
+        <td style="font-size:12px">${esc(visTabs)}</td>
+        <td style="font-size:12px">${esc(acts)}</td>
+        <td>
+          ${!isCur?`<button class="small" onclick="switchActiveUser('${u.id}')">Use</button> `:''}
+          <button class="secondary small" onclick="editUserEntry('${u.id}')">Edit</button>
+          <button class="danger small" onclick="deleteUserEntry('${u.id}')">Del</button>
+        </td>
+      </tr>`;
+    })
+  );
+}
+
+function renderAll(){
+  applyUserControls();
+  renderDashboard();
+  renderPending();
+  renderSuspense();
+  renderPayments('paymentsTable',db.payments,true);
+  updateSyncBadge();
+  if(document.getElementById('tally').classList.contains('active'))loadTally();
+  if(document.getElementById('sheet')?.classList.contains('active') && typeof renderQuickSheet==='function')renderQuickSheet();
+  if(document.getElementById('reports').classList.contains('active'))runReport();
+}
+
+// Reports
+function runReport(){
+  const from=document.getElementById('reportFrom').value||dateToday();
+  const to=document.getElementById('reportTo').value||dateToday();
+  const mode=document.getElementById('reportModeFilter').value||'ALL';
+
+  let bs=db.bills.filter(b=>getDate(b.date)>=from&&getDate(b.date)<=to);
+  if(mode==='CASH') bs=bs.filter(b=>Number(b.cash||0)>0);
+  if(mode==='UPI') bs=bs.filter(b=>Number(b.upi||0)>0);
+  if(mode==='CARD') bs=bs.filter(b=>Number(b.card||0)>0);
+  if(mode==='NEFT') bs=bs.filter(b=>Number(b.neft||0)>0);
+
+  const ps=db.payments.filter(p=>getDate(p.date)>=from&&getDate(p.date)<=to);
+  const ss=db.suspense.filter(s=>s.date>=from&&s.date<=to);
+
+  const totalBill=sum(bs,b=>Number(b.total||0));
+  const cash=sum(bs,b=>Number(b.cash||0));
+  const upi=sum(bs,b=>Number(b.upi||0));
+  const card=sum(bs,b=>Number(b.card||0));
+  const neft=sum(bs,b=>Number(b.neft||0));
+
+  document.getElementById('reportSummary').innerHTML=`
+    <div class="grid">
+      <div class="card third"><div class="muted">Bills (${mode})</div><div class="metric">${bs.length}</div></div>
+      <div class="card third"><div class="muted">Total Billed</div><div class="metric">${money(totalBill)}</div></div>
+      <div class="card third"><div class="muted">Payments Out</div><div class="metric">${money(sum(ps,p=>Number(p.amount||0)))}</div></div>
+    </div>
+    <p style="margin-top:12px"><b>Cash:</b> ${money(cash)} &nbsp;|&nbsp; <b>UPI:</b> ${money(upi)} &nbsp;|&nbsp; <b>Card:</b> ${money(card)} &nbsp;|&nbsp; <b>NEFT:</b> ${money(neft)}</p>`;
+
+  renderBills('reportBills',bs,true);
+  renderPayments('reportPayments',ps,true);
+  document.getElementById('reportSuspense').innerHTML=table(
+    ['Date','Type','Person / Party','Amount','Reason','Status'],
+    ss.map(s=>`<tr>
+      <td>${esc(s.date)}</td>
+      <td>${s.type==='in'?'Not Receipted (+)':'Suspense Out (-)'}</td>
+      <td>${esc(s.person)}</td>
+      <td>${money(s.amount)}</td>
+      <td>${esc(s.reason||'—')}</td>
+      <td>${s.cleared?'Cleared ('+esc(s.clearedAt||'')+')':'Pending'}</td>
+    </tr>`)
+  );
+}
+
+document.getElementById('runReport').onclick=runReport;
+document.getElementById('reportModeFilter').onchange=runReport;
+document.getElementById('reportFrom').value=dateToday();
+document.getElementById('reportTo').value=dateToday();
+document.getElementById('printReport').onclick=()=>window.print();
+
+// Styled 2-Sheet .xlsx generator
+function buildXlsxBlob(sheets){
+  const crcTable=(()=>{
+    const t=new Uint32Array(256);
+    for(let n=0;n<256;n++){
+      let c=n;
+      for(let k=0;k<8;k++) c=c&1 ? 0xedb88320^(c>>>1) : c>>>1;
+      t[n]=c>>>0;
+    }
+    return t;
+  })();
+  function crc32(bytes){
+    let c=0xffffffff;
+    for(let i=0;i<bytes.length;i++) c=crcTable[(c^bytes[i])&0xff]^(c>>>8);
+    return (c^0xffffffff)>>>0;
+  }
+  const enc=new TextEncoder();
+  function u16(v){const b=new Uint8Array(2);new DataView(b.buffer).setUint16(0,v,true);return b;}
+  function u32(v){const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,v,true);return b;}
+  function colRef(c){
+    let s='';c++;
+    while(c>0){const m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=Math.floor((c-1)/26);}
+    return s;
+  }
+  function xmlEsc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+  const stylesXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1">
+    <numFmt numFmtId="164" formatCode="#,##0.00"/>
+  </numFmts>
+  <fonts count="3">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><color rgb="FF0F4C5C"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="4">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFDCEFE9"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF3F7FA"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FF94A3B8"/></left>
+      <right style="thin"><color rgb="FF94A3B8"/></right>
+      <top style="thin"><color rgb="FF94A3B8"/></top>
+      <bottom style="thin"><color rgb="FF94A3B8"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="7">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+    <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="164" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+  function sheetXml(sheet){
+    const colsXml=sheet.colWidths
+      ? '<cols>'+sheet.colWidths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>'
+      : '';
+    let xml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${colsXml}<sheetData>`;
+    sheet.rows.forEach((rowObj,ri)=>{
+      const cells=Array.isArray(rowObj)?rowObj:rowObj.cells;
+      const rowKind=Array.isArray(rowObj)?'data':(rowObj.kind||'data');
+      const maxCols=sheet.maxCols||cells.length;
+      if(!cells.length) return;
+      xml+=`<row r="${ri+1}">`;
+      for(let ci=0;ci<maxCols;ci++){
+        const cell=cells[ci];
+        const ref=colRef(ci)+(ri+1);
+        let styleIdx=0;
+        if(rowKind==='title') styleIdx=1;
+        else if(rowKind==='header') styleIdx=2;
+        else if(rowKind==='summary') styleIdx=(typeof cell==='number')?6:5;
+        else if(rowKind==='data') styleIdx=(typeof cell==='number')?4:3;
+
+        if(cell===null || cell===undefined || cell===''){
+          if(styleIdx>=2) xml+=`<c r="${ref}" s="${styleIdx}"/>`;
+          continue;
+        }
+        if(typeof cell==='number' && Number.isFinite(cell)){
+          xml+=`<c r="${ref}" s="${styleIdx}"><v>${cell}</v></c>`;
+        } else {
+          xml+=`<c r="${ref}" s="${styleIdx}" t="inlineStr"><is><t>${xmlEsc(cell)}</t></is></c>`;
+        }
+      }
+      xml+='</row>';
+    });
+    xml+='</sheetData></worksheet>';
+    return xml;
+  }
+
+  const files=[
+    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xmlEsc(s.name.slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:stylesXml},
+    ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s)}))
+  ];
+
+  const chunks=[];
+  const central=[];
+  let offset=0;
+  files.forEach(f=>{
+    const nameBytes=enc.encode(f.name);
+    const dataBytes=enc.encode(f.data);
+    const crc=crc32(dataBytes);
+    const lfh=new Uint8Array(30+nameBytes.length);
+    lfh.set(u32(0x04034b50),0);
+    lfh.set(u16(20),4);
+    lfh.set(u32(crc),14);
+    lfh.set(u32(dataBytes.length),18);
+    lfh.set(u32(dataBytes.length),22);
+    lfh.set(u16(nameBytes.length),26);
+    lfh.set(nameBytes,30);
+    chunks.push(lfh,dataBytes);
+
+    const cd=new Uint8Array(46+nameBytes.length);
+    cd.set(u32(0x02014b50),0);
+    cd.set(u16(20),4);
+    cd.set(u16(20),6);
+    cd.set(u32(crc),16);
+    cd.set(u32(dataBytes.length),20);
+    cd.set(u32(dataBytes.length),24);
+    cd.set(u16(nameBytes.length),28);
+    cd.set(u32(offset),42);
+    cd.set(nameBytes,46);
+    central.push(cd);
+
+    offset+=lfh.length+dataBytes.length;
+  });
+
+  const cdOffset=offset;
+  let cdSize=0;
+  central.forEach(c=>{chunks.push(c);cdSize+=c.length;});
+
+  const eocd=new Uint8Array(22);
+  eocd.set(u32(0x06054b50),0);
+  eocd.set(u16(files.length),8);
+  eocd.set(u16(files.length),10);
+  eocd.set(u32(cdSize),12);
+  eocd.set(u32(cdOffset),16);
+  chunks.push(eocd);
+
+  return new Blob(chunks,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+window.exportStatementExcel=(targetDate)=>{
+  if(!canDo('export')){toast('Current user cannot export files','err');return;}
+  const d=targetDate || document.getElementById('reportFrom').value || dateToday();
+  const c=calcDay(d);
+  const closing=db.closings[d]||{};
+  const denoms=closing.denoms || readDenoms('cd');
+  const cutNotes=Number(closing.cutNotes ?? val('cutNotesAmt') ?? 0);
+  const notesSum=DENOMS.reduce((a,n)=>a + n*Number(denoms[n]?.total||0),0);
+  const actual=notesSum+cutNotes;
+  const diff=actual-c.expected;
+
+  const s1Rows=[
+    {kind:'title',cells:['DETAIL STATEMENT SHOWING ACCOUNT ('+d+')']},
+    {kind:'title',cells:['MANDOVI MOTORS SIDDARTH NAGAR BRANCH']},
+    {kind:'summary',cells:['REAL BOOK BALANCE','','','',Number(c.realBook.toFixed(2))]},
+    {kind:'data',cells:['Less','CASH TO CARD','','',Number(c.c2c.toFixed(2))]},
+    {kind:'summary',cells:['','NET AFTER CARD','','',Number((c.realBook-c.c2c).toFixed(2))]},
+    {kind:'header',cells:['Less','SUSPENSE','','','']},
+    {kind:'header',cells:['DATE','AMOUNT PAID TO','AMOUNT','REASON','']}
+  ];
+  if(c.suspOutList.length){
+    c.suspOutList.forEach(s=>s1Rows.push({kind:'data',cells:[s.date,s.person,Number(Number(s.amount||0).toFixed(2)),s.reason||'','']}));
+  } else {
+    s1Rows.push({kind:'data',cells:['','',0,'','']});
+  }
+  s1Rows.push({kind:'summary',cells:['','TOTAL SUSPENSE',Number(c.suspOutTotal.toFixed(2)),'','']});
+  s1Rows.push({kind:'summary',cells:['','BALANCE AFTER SUSPENSE','','',Number((c.realBook-c.c2c-c.suspOutTotal).toFixed(2))]});
+  s1Rows.push({kind:'header',cells:['Add','ADVANCE AMOUNT COLLECTED BUT NOT RECEIPTED','','','']});
+  s1Rows.push({kind:'header',cells:['DATE','DETAILS','AMOUNT','','']});
+  if(c.suspInList.length){
+    c.suspInList.forEach(s=>s1Rows.push({kind:'data',cells:[s.date,s.person,Number(Number(s.amount||0).toFixed(2)),s.reason||'','']}));
+  } else {
+    s1Rows.push({kind:'data',cells:['','',0,'','']});
+  }
+  s1Rows.push({kind:'summary',cells:['','TOTAL NOT RECEIPTED',Number(c.suspInTotal.toFixed(2)),'','']});
+  s1Rows.push({kind:'summary',cells:['EXPECTED STATEMENT CASH','','','',Number(c.expected.toFixed(2))]});
+  s1Rows.push({kind:'summary',cells:['ACTUAL CASH IN HAND','','','',Number(actual.toFixed(2))]});
+  s1Rows.push({kind:'summary',cells:['DIFFERENCE','','','',Number(diff.toFixed(2))]});
+  s1Rows.push({kind:'blank',cells:[]});
+  s1Rows.push({kind:'header',cells:['CASH IN HAND','','','','']});
+  s1Rows.push({kind:'header',cells:['RUPEES','DENOMINATION','AMOUNT','','']});
+  DENOMS.forEach(n=>{
+    const tot=Number(denoms[n]?.total||0);
+    s1Rows.push({kind:'data',cells:[n,tot,Number((n*tot).toFixed(2)),'','']});
+  });
+  s1Rows.push({kind:'summary',cells:['','Total Notes',Number(notesSum.toFixed(2)),'','']});
+  s1Rows.push({kind:'data',cells:['','CUTNOTES',Number(cutNotes.toFixed(2)),'','']});
+  s1Rows.push({kind:'summary',cells:['','GRAND TOTAL CASH',Number(actual.toFixed(2)),'','']});
+
+  const s2Rows=[
+    {kind:'title',cells:['BILLS DETAILS ('+d+')']},
+    {kind:'header',cells:['Date/Time','Bill No','Customer/Vehicle','Total','Cash','UPI','Card','NEFT']}
+  ];
+  if(c.bs.length){
+    c.bs.forEach(b=>s2Rows.push({kind:'data',cells:[
+      b.date.replace('T',' '),b.no,b.cust||'',
+      Number(Number(b.total||0).toFixed(2)),
+      Number(Number(b.cash||0).toFixed(2)),
+      Number(Number(b.upi||0).toFixed(2)),
+      Number(Number(b.card||0).toFixed(2)),
+      Number(Number(b.neft||0).toFixed(2))
+    ]}));
+    s2Rows.push({kind:'summary',cells:[
+      'TOTAL BILLS ('+c.bs.length+')','','',
+      Number(c.sales.toFixed(2)),
+      Number(c.cash.toFixed(2)),
+      Number(c.upi.toFixed(2)),
+      Number(c.card.toFixed(2)),
+      Number(c.neft.toFixed(2))
+    ]});
+  } else {
+    s2Rows.push({kind:'data',cells:['No bills','','',0,0,0,0,0]});
+  }
+  s2Rows.push({kind:'blank',cells:[]});
+  s2Rows.push({kind:'title',cells:['PAYMENT DETAILS ('+d+')']});
+  s2Rows.push({kind:'header',cells:['Date/Time','Type','Description','Reference','Amount','','','']});
+  if(c.ps.length){
+    c.ps.forEach(p=>s2Rows.push({kind:'data',cells:[
+      p.date.replace('T',' '),p.type,p.desc||'',p.ref||'',Number(Number(p.amount||0).toFixed(2)),'','',''
+    ]}));
+    s2Rows.push({kind:'summary',cells:[
+      'TOTAL PAYMENTS ('+c.ps.length+')','','','',Number(sum(c.ps,p=>Number(p.amount||0)).toFixed(2)),'','',''
+    ]});
+  } else {
+    s2Rows.push({kind:'data',cells:['No payments','','','',0,'','','']});
+  }
+
+  const blob=buildXlsxBlob([
+    {name:'Detail Statement',maxCols:5,colWidths:[16,28,16,24,18],rows:s1Rows},
+    {name:'Bills & Payments',maxCols:8,colWidths:[18,14,24,14,14,14,14,14],rows:s2Rows}
+  ]);
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(blob);
+  a.href=url;
+  a.download=`CashStatement_${d}.xlsx`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Formatted 2-Sheet Excel (.xlsx) downloaded for '+d);
+};
+
+document.getElementById('excelReportBtn').onclick=()=>exportStatementExcel(document.getElementById('reportFrom').value||dateToday());
+
+// WhatsApp Share (inside Cash Tally tab)
+window.shareWhatsAppSummary=()=>{
+  const d=document.getElementById('tallyDate').value||dateToday();
+  const c=calcDay(d);
+  const closing=db.closings[d];
+  const actual=closing?closing.actual:(denomTotal(readDenoms('cd'))+val('cutNotesAmt'));
+  const text=`*📊 Daily Statement (${d}) - Mandovi Motors*\n`+
+    `• Bills: ${c.bs.length} | Sales: ${money(c.sales)}\n`+
+    `• Cash: ${money(c.cash)} | UPI: ${money(c.upi)} | Card: ${money(c.card)} | NEFT: ${money(c.neft)}\n`+
+    `• Counter Exp: ${money(c.counterExpected)} | Diff: ${money(actual-c.counterExpected)}\n`+
+    `• RealBook: ${money(c.realBook)} | Suspense (-): ${money(c.suspOutTotal)} | Not Receipted (+): ${money(c.suspInTotal)}\n`+
+    `• Statement Exp: ${money(c.expected)} | Actual: ${money(actual)} | Diff: ${money(actual-c.expected)}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+};
+
+// Cloud Sync
+function updateSyncBadge(){
+  const badge=document.getElementById('syncBadge');
+  badge.textContent=getCloudUrl()?'☁️ Cloud Connected':'Local Only';
+}
+document.getElementById('cloudUrl').value=getCloudUrl();
+document.getElementById('saveCloudUrl').onclick=()=>{
+  const u=document.getElementById('cloudUrl').value.trim();
+  localStorage.setItem(URL_KEY,u);
+  updateSyncBadge();
+  if(u) pushToCloud(false);
+  else toast('Cloud URL cleared');
+};
+
+async function pushToCloud(silent=false){
+  const url=getCloudUrl();
+  if(!url){if(!silent)toast('Set Google Script URL first','err');return;}
+  if(!silent)toast('Syncing to Google Sheets...');
+  try{
+    await fetch(url,{
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'saveAll',data:db})
+    });
+    if(!silent)toast('☁️ Sent to Google Sheets!');
+  }catch(e){
+    if(!silent)toast('Cloud sync failed. Check internet/URL','err');
+  }
+}
+
+async function pullFromCloud(silent=false){
+  const url=getCloudUrl();
+  if(!url){if(!silent)toast('Set Google Script URL first','err');return;}
+  if(!silent)toast('Loading from Google Sheets...');
+  try{
+    const res=await fetch(url+'?action=loadAll&_t='+Date.now(),{cache:'no-store'});
+    const json=await res.json();
+    if(json.status==='ok' && json.data){
+      const hasCloudData =
+        (Array.isArray(json.data.bills) && json.data.bills.length > 0) ||
+        (Array.isArray(json.data.payments) && json.data.payments.length > 0) ||
+        (Array.isArray(json.data.suspense) && json.data.suspense.length > 0) ||
+        Object.keys(json.data.closings || {}).length > 0 ||
+        Object.keys(json.data.openings || {}).length > 0 ||
+        Object.keys(json.data.actualOpenings || {}).length > 0;
+
+      if(!hasCloudData && silent){
+        return;
+      }
+
+      if(silent && isUserEditingDenoms()){
+        return;
+      }
+      const localSavedAt = Number(db.lastLocalSaveAt || 0);
+      const cloudSavedAt = Number(json.data.lastLocalSaveAt || 0);
+      if(silent && localSavedAt > 0 && (!cloudSavedAt || cloudSavedAt < localSavedAt)){
+        return;
+      }
+      const keepUsers=db.users;
+      const keepActiveId=db.activeUserId;
+      const keepQuickSheets=db.quickSheets || {};
+      const mergedQuickSheets=Object.assign({}, keepQuickSheets, json.data.quickSheets || {});
+      db=Object.assign({bills:[],payments:[],suspense:[],actualOpenings:{},openings:{},cashToCard:{},closings:{},counterLabel:db.counterLabel,theme:db.theme,adminUnlockPin:db.adminUnlockPin||'1234',allowQsBackDateEdit:Boolean(db.allowQsBackDateEdit),lastLocalSaveAt:localSavedAt,quickSheets:mergedQuickSheets,users:keepUsers,activeUserId:keepActiveId},json.data);
+      db.quickSheets=Object.assign({}, keepQuickSheets, json.data.quickSheets || {});
+      if(!Array.isArray(db.users) || !db.users.length) db.users=keepUsers;
+      if(!db.activeUserId) db.activeUserId=keepActiveId;
+      localStorage.setItem(KEY,JSON.stringify(db));
+      renderAll();
+      if(typeof renderQuickSheet==='function') renderQuickSheet();
+      checkBill();
+      if(!silent)toast('☁️ Data loaded from Google Sheets!');
+    }else{
+      if(!silent)toast('No cloud data found','err');
+    }
+  }catch(e){
+    if(!silent)toast('Failed to load from cloud','err');
+  }
+}
+
+const LOGO_KEY='cashCounterCustomLogoV4';
+const DEFAULT_RUPEE_SVG="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c5c'/%3E%3Crect x='10' y='14' width='22' height='36' rx='4' fill='%23087f8c'/%3E%3Crect x='14' y='20' width='14' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='14' y='28' width='14' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='14' y='36' width='10' height='4' rx='2' fill='%23ffffff'/%3E%3Ccircle cx='42' cy='34' r='14' fill='%23e36414'/%3E%3Ctext x='42' y='40' font-family='sans-serif' font-size='18' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3E%E2%82%B9%3C/text%3E%3Cpath d='M33 34l6 6 14-14' stroke='%2338bdf8' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+
+function applyAppLogo(){
+  const saved=localStorage.getItem(LOGO_KEY)||DEFAULT_RUPEE_SVG;
+  const hImg=document.getElementById('headerLogo');
+  const fav=document.getElementById('appFavicon');
+  if(hImg) hImg.src=saved;
+  if(fav) fav.href=saved;
+}
+
+window.resetDefaultLogo=()=>{
+  localStorage.removeItem(LOGO_KEY);
+  const inp=document.getElementById('logoFileInput');
+  if(inp) inp.value='';
+  applyAppLogo();
+  toast('Default ₹ logo restored!');
+};
+
+const logoInp=document.getElementById('logoFileInput');
+if(logoInp){
+  logoInp.onchange=e=>{
+    const file=e.target.files[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      localStorage.setItem(LOGO_KEY,ev.target.result);
+      applyAppLogo();
+      toast('Custom logo applied to Header & Chrome Tab!');
+    };
+    reader.readAsDataURL(file);
+  };
+}
+applyAppLogo();
+
+// Backup & Reset
+function download(name,content,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportDB(){
+  if(!canDo('export')){toast('Current user cannot export backups','err');return;}
+  download('cash-counter-backup-'+dateToday()+'.json',JSON.stringify(db,null,2),'application/json');
+}
+function importDB(file){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!Array.isArray(x.bills))throw Error('Invalid');if(confirm('Replace local data with backup?')){db=Object.assign({bills:[],payments:[],suspense:[],actualOpenings:{},openings:{},cashToCard:{},closings:{},counterLabel:db.counterLabel,theme:db.theme,users:db.users,activeUserId:db.activeUserId},x);saveDB();toast('Backup imported!')}}catch(e){toast('Invalid backup file','err')}};r.readAsText(file)}
+document.getElementById('exportBtn2').onclick=exportDB;
+document.getElementById('importBtn2').onclick=()=>document.getElementById('importFile2').click();
+document.getElementById('importFile2').onchange=e=>e.target.files[0]&&importDB(e.target.files[0]);
+document.getElementById('resetBtn').onclick=()=>{if(confirm('Delete all local app data?')){const u=defaultUserObj();db={bills:[],payments:[],suspense:[],actualOpenings:{},openings:{},cashToCard:{},closings:{},counterLabel:'Mandovi Motors • Siddarth Nagar',theme:'default',users:[u],activeUserId:u.id};saveDB(true);toast('Local data cleared')}};
+
+renderAll();checkBill();
+if (getCloudUrl()) {
+  pullFromCloud(true);
+}
+
+// Keyboard Shortcuts (Left Alt + 1..5 ONLY when unlocked; Ctrl+S & Ctrl+Enter Save)
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(document.getElementById('adminUnlockModal')?.classList.contains('open')){
+      closeAdminUnlockModal();
+      return;
+    }
+    if(document.getElementById('settleModal').classList.contains('open')){
+      closeSettleModal();
+      return;
+    }
+  }
+  if(e.altKey && e.code!=='AltRight' && !e.ctrlKey && !e.metaKey && !e.shiftKey){
+    if(!isAdminModeUnlocked) return;
+    const tabs={'1':'bill','2':'suspense','3':'payment','4':'tally','5':'reports'};
+    if(tabs[e.key]){
+      e.preventDefault();
+      e.stopPropagation();
+      altShortcutGuardUntil=Date.now()+250;
+      const target=tabs[e.key];
+      switchTab(target);
+      setTimeout(()=>{
+        if(target==='bill'){
+          const el=document.getElementById('billNo');
+          el.value=stripEmojiAndAltGarbage(el.value).trim();
+          el.focus();
+        } else if(target==='suspense'){
+          const el=document.getElementById('suspPerson');
+          el.value=stripEmojiAndAltGarbage(el.value).trim();
+          el.focus();
+        } else if(target==='payment'){
+          document.getElementById('payType').value='expense';
+          document.getElementById('payAmount').focus();
+        }
+      },45);
+    }
+  }
+  if((e.ctrlKey || e.metaKey) && (e.key.toLowerCase()==='s' || e.key==='Enter')){
+    e.preventDefault();
+    if(document.getElementById('sheet')?.classList.contains('active')){
+      saveQuickSheetClosingTally();
+    } else if(document.getElementById('bill')?.classList.contains('active')){
+      document.getElementById('billForm').requestSubmit();
+    } else if(document.getElementById('suspense')?.classList.contains('active')){
+      document.getElementById('suspenseForm').requestSubmit();
+    } else if(document.getElementById('payment')?.classList.contains('active')){
+      document.getElementById('paymentForm').requestSubmit();
+    } else if(document.getElementById('tally')?.classList.contains('active')){
+      document.getElementById('saveClosing')?.click();
+    }
+  }
+},true);
+
+// Quick Sheet (Relief Cashier Excel-style View: Same-Day Persistence, Back-Date Read-Only/Toggle, Main-Only Isolation & Excel Export)
+function isQuickSheetDateEditable(d){
+  const today = dateToday();
+  if(!d || d >= today) return true;
+  return Boolean(db.allowQsBackDateEdit);
+}
+
+function lockMatchingQuickSheetRows(d, billNo, qsUid){
+  if(!db.quickSheets || !db.quickSheets[d]) return;
+  const norm = stripEmojiAndAltGarbage(billNo || '').trim().toUpperCase();
+  (db.quickSheets[d].left || []).forEach(r => {
+    const rNorm = stripEmojiAndAltGarbage(r.no || '').trim().toUpperCase();
+    if((qsUid && r.uid === qsUid) || (norm && rNorm === norm)){
+      r.adminLocked = true;
+    }
+  });
+}
+
+function ensureQuickSheetState(){
+  if(!db.quickSheets) db.quickSheets={};
+  const dInp=document.getElementById('qsDate');
+  if(dInp && !dInp.value) dInp.value=dateToday();
+  const d=(dInp && dInp.value) || dateToday();
+  if(!db.quickSheets[d]){
+    const leftRows=[];
+    const rightRows=[];
+    while(leftRows.length<15) leftRows.push({uid:'qsl_'+d+'_'+leftRows.length+'_'+Math.random().toString(36).slice(2,5),no:'',amount:0,mode:'CASH',adminLocked:false});
+    while(rightRows.length<6) rightRows.push({uid:'qsr_'+d+'_'+rightRows.length+'_'+Math.random().toString(36).slice(2,5),reason:'',amount:0,adminLocked:false});
+    db.quickSheets[d]={ob:actualOpening(d),left:leftRows,right:rightRows,denoms:{},cutNotes:0};
+    db.lastLocalSaveAt=Date.now();
+    localStorage.setItem(KEY,JSON.stringify(db));
+  }
+  const s=db.quickSheets[d];
+  if(!Array.isArray(s.left)) s.left=[];
+  if(!Array.isArray(s.right)) s.right=[];
+  if(!s.denoms || typeof s.denoms!=='object') s.denoms={};
+  if(s.cutNotes===undefined) s.cutNotes=0;
+  while((s.left||[]).length<15){
+    const idx=s.left.length;
+    s.left.push({uid:'qsl_'+d+'_'+idx+'_'+Math.random().toString(36).slice(2,6),no:'',amount:0,mode:'CASH',adminLocked:false});
+  }
+  (s.left||[]).forEach((r,i)=>{if(!r.uid) r.uid='qsl_'+d+'_'+i+'_'+Math.random().toString(36).slice(2,6);});
+  (s.right||[]).forEach((r,i)=>{if(!r.uid) r.uid='qsr_'+d+'_'+i+'_'+Math.random().toString(36).slice(2,6);});
+  return {d, sheet:s};
+}
+
+function rebuildQuickSheetMergedBillsForDate(d){
+  const sheet = db.quickSheets?.[d];
+  if(!sheet) return;
+  if(!isQuickSheetDateEditable(d)) return;
+  const rows = sheet.left || [];
+
+  // 1. Sync PENDING mode rows individually to Pending Dues (unless adminLocked)
+  const activePendingUids = new Set();
+  rows.forEach(r => {
+    if(r.adminLocked) return;
+    const no = stripEmojiAndAltGarbage(r.no || '').trim();
+    const amt = Math.max(0, Number(r.amount || 0));
+    const mode = String(r.mode || 'CASH').toUpperCase();
+    if(mode === 'PENDING' && no && amt > 0){
+      activePendingUids.add(r.uid);
+      const idx = db.bills.findIndex(b => b.qsUid === r.uid);
+      const pendObj = {
+        id: idx !== -1 ? db.bills[idx].id : ('qs_pend_' + r.uid),
+        qsUid: r.uid,
+        fromQuickSheet: true,
+        no,
+        cust: idx !== -1 ? (db.bills[idx].cust || '') : '',
+        date: idx !== -1 ? db.bills[idx].date : `${d}T${localTimeNow()}`,
+        total: amt,
+        cash: 0,
+        upi: 0,
+        card: 0,
+        neft: 0,
+        difference: -amt,
+        roundOff: 0,
+        isDue: true
+      };
+      if(idx !== -1){
+        if(!db.bills[idx].adminLocked) db.bills[idx] = pendObj;
+      } else {
+        db.bills.push(pendObj);
+      }
+    }
+  });
+
+  // Remove stale non-locked QS pending rows that were cleared or switched out of PENDING
+  db.bills = db.bills.filter(b => {
+    if(b.qsUid && String(b.id||'').startsWith('qs_pend_') && getDate(b.date) === d && !b.adminLocked){
+      return activePendingUids.has(b.qsUid);
+    }
+    return true;
+  });
+
+  // 2. Group non-locked, non-PENDING rows by normalized Bill No on date `d` (Same-Day Same-Bill Merging)
+  const grouped = new Map();
+  rows.forEach(r => {
+    if(r.adminLocked) return;
+    const no = stripEmojiAndAltGarbage(r.no || '').trim();
+    const amt = Math.max(0, Number(r.amount || 0));
+    const mode = String(r.mode || 'CASH').toUpperCase();
+    if(!no || amt <= 0 || mode === 'PENDING') return;
+    const key = no.toUpperCase();
+    if(!grouped.has(key)){
+      grouped.set(key, { no, cash: 0, upi: 0, card: 0, neft: 0, uids: [] });
+    }
+    const g = grouped.get(key);
+    g.no = no;
+    g.uids.push(r.uid);
+    if(mode === 'CASH') g.cash += amt;
+    else if(mode === 'UPI') g.upi += amt;
+    else if(mode === 'CARD') g.card += amt;
+    else if(mode === 'NEFT') g.neft += amt;
+  });
+
+  // Remove old auto-generated QS merged bills on date `d` that are NOT adminLocked and no longer present
+  db.bills = db.bills.filter(b => {
+    if(b.fromQuickSheet && getDate(b.date) === d && !b.adminLocked){
+      const k = String(b.no || '').trim().toUpperCase();
+      return grouped.has(k);
+    }
+    return true;
+  });
+
+  // Upsert merged bills into Main Bills (skipping any bill locked by Admin)
+  grouped.forEach((g, key) => {
+    const total = Math.round((g.cash + g.upi + g.card + g.neft) * 100) / 100;
+    const existingIdx = db.bills.findIndex(b => getDate(b.date) === d && String(b.no || '').trim().toUpperCase() === key);
+    if(existingIdx !== -1){
+      if(db.bills[existingIdx].adminLocked) return; // Protected from Quick Sheet overwrite
+      db.bills[existingIdx] = {
+        ...db.bills[existingIdx],
+        fromQuickSheet: true,
+        qsUid: g.uids[0],
+        no: g.no,
+        total,
+        cash: Math.round(g.cash * 100) / 100,
+        upi: Math.round(g.upi * 100) / 100,
+        card: Math.round(g.card * 100) / 100,
+        neft: Math.round(g.neft * 100) / 100,
+        difference: 0,
+        roundOff: 0,
+        isDue: false
+      };
+    } else {
+      db.bills.push({
+        id: 'qs_bill_' + g.uids[0],
+        fromQuickSheet: true,
+        qsUid: g.uids[0],
+        no: g.no,
+        cust: '',
+        date: `${d}T${localTimeNow()}`,
+        total,
+        cash: Math.round(g.cash * 100) / 100,
+        upi: Math.round(g.upi * 100) / 100,
+        card: Math.round(g.card * 100) / 100,
+        neft: Math.round(g.neft * 100) / 100,
+        difference: 0,
+        roundOff: 0,
+        isDue: false
+      });
+    }
+  });
+}
+
+function syncQuickSheetRowToMain(d, side, row){
+  if(!isQuickSheetDateEditable(d)) return;
+  if(row && row.adminLocked) return;
+  if(side==='left'){
+    rebuildQuickSheetMergedBillsForDate(d);
+  } else if(side==='right'){
+    const reason=stripEmojiAndAltGarbage(row.reason||'').trim();
+    const amt=Math.max(0,Number(row.amount||0));
+    const idx=db.suspense.findIndex(s=>s.qsUid===row.uid);
+    if(idx!==-1 && db.suspense[idx].cleared) return;
+    if(!reason || amt<=0){
+      if(idx!==-1) db.suspense.splice(idx,1);
+      return;
+    }
+    const suspObj={
+      id:idx!==-1 ? db.suspense[idx].id : ('qs_susp_'+row.uid),
+      qsUid:row.uid,
+      fromQuickSheet:true,
+      date:d,
+      type:'out',
+      person:reason,
+      amount:amt,
+      reason:'Quick Sheet Entry',
+      cleared:idx!==-1 ? Boolean(db.suspense[idx].cleared) : false,
+      clearedAt:idx!==-1 ? (db.suspense[idx].clearedAt||null) : null
+    };
+    if(idx!==-1) db.suspense[idx]=suspObj;
+    else db.suspense.push(suspObj);
+  }
+}
+
+function persistQuickSheetSilent(){
+  db.lastLocalSaveAt = Date.now();
+  localStorage.setItem(KEY,JSON.stringify(db));
+  renderDashboard();
+  renderPending();
+  renderSuspense();
+  if(getCloudUrl()) pushToCloud(true);
+}
+
+window.renderQuickSheet=()=>{
+  const {d, sheet}=ensureQuickSheetState();
+  const canEditQs = isQuickSheetDateEditable(d);
+  const obInp=document.getElementById('qsOb');
+  if(obInp){
+    if(document.activeElement!==obInp) obInp.value=Number(sheet.ob||0);
+    obInp.disabled=!canEditQs;
+  }
+  const cutInp=document.getElementById('qsCutNotes');
+  if(cutInp){
+    if(document.activeElement!==cutInp) cutInp.value=Number(sheet.cutNotes||0);
+    cutInp.disabled=!canEditQs;
+  }
+
+  const lBody=document.getElementById('qsLeftBody');
+  const rBody=document.getElementById('qsRightBody');
+  if(lBody){
+    lBody.innerHTML=sheet.left.map((row,i)=>{
+      const rowDisabled = !canEditQs || Boolean(row.adminLocked);
+      return `<tr style="${rowDisabled?'opacity:0.78;background:#f8fafc':''}">
+        <td>${i+1}${row.adminLocked?' 🔒':(!canEditQs && (row.no||row.amount)?' 👁️':'')}</td>
+        <td><input type="text" value="${esc(row.no)}" placeholder="Bill / Veh No" ${rowDisabled?'disabled':''} oninput="updateQsCell('left',${i},'no',this.value)"></td>
+        <td><input type="number" min="0" step="0.01" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${rowDisabled?'disabled':''} oninput="updateQsCell('left',${i},'amount',this.value)"></td>
+        <td>
+          <select ${rowDisabled?'disabled':''} onchange="updateQsCell('left',${i},'mode',this.value)">
+            <option value="CASH" ${row.mode==='CASH'?'selected':''}>Cash</option>
+            <option value="UPI" ${row.mode==='UPI'?'selected':''}>UPI</option>
+            <option value="CARD" ${row.mode==='CARD'?'selected':''}>Card</option>
+            <option value="NEFT" ${row.mode==='NEFT'?'selected':''}>NEFT</option>
+            <option value="PENDING" ${row.mode==='PENDING'?'selected':''}>Pending</option>
+          </select>
+        </td>
+        <td>${rowDisabled?'':`<button type="button" class="danger small" onclick="removeQsRow('left',${i})" title="Remove">×</button>`}</td>
+      </tr>`;
+    }).join('');
+  }
+  if(rBody){
+    rBody.innerHTML=sheet.right.map((row,i)=>{
+      const rowDisabled = !canEditQs || Boolean(row.adminLocked);
+      return `<tr style="${rowDisabled?'opacity:0.78;background:#f8fafc':''}">
+        <td>${i+1}${row.adminLocked?' 🔒':(!canEditQs && (row.reason||row.amount)?' 👁️':'')}</td>
+        <td><input type="text" value="${esc(row.reason)}" placeholder="To / Reason" ${rowDisabled?'disabled':''} oninput="updateQsCell('right',${i},'reason',this.value)"></td>
+        <td><input type="number" min="0" step="0.01" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${rowDisabled?'disabled':''} oninput="updateQsCell('right',${i},'amount',this.value)"></td>
+        <td>${rowDisabled?'':`<button type="button" class="danger small" onclick="removeQsRow('right',${i})" title="Remove">×</button>`}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  const denomWrap=document.getElementById('qsClosingDenoms');
+  if(denomWrap && !isUserEditingDenoms()){
+    denomWrap.innerHTML=DENOMS.map(n=>{
+      const item=sheet.denoms[n];
+      const qty=typeof item==='object' && item!==null ? Number(item.total||0) : Number(item||0);
+      return `<div class="denom">
+        <div class="denom-head"><strong>₹${n}</strong><span class="denom-sub" id="qsd_sub_${n}">${money(n*qty)}</span></div>
+        <div class="denom-box">
+          <label>Notes</label>
+          <input type="number" min="0" step="1" inputmode="numeric" id="qsd_tot_${n}" value="${qty}" ${!canEditQs?'disabled':''} oninput="updateQsDenom(${n},this.value)">
+        </div>
+      </div>`;
+    }).join('');
+  }
+  recalcQuickSheetCenter();
+};
+
+window.updateQsDenom=(n,valStr)=>{
+  const {d, sheet}=ensureQuickSheetState();
+  if(!isQuickSheetDateEditable(d)) return;
+  const qty=Math.max(0,Number(valStr||0));
+  sheet.denoms[n]={total:qty,amount:n*qty};
+  const sub=document.getElementById(`qsd_sub_${n}`);
+  if(sub) sub.textContent=money(n*qty);
+  db.lastLocalSaveAt=Date.now();
+  localStorage.setItem(KEY,JSON.stringify(db));
+  recalcQuickSheetCenter();
+};
+
+window.saveQuickSheetMeta=()=>{
+  const {d, sheet}=ensureQuickSheetState();
+  if(!isQuickSheetDateEditable(d)) return;
+  sheet.ob=Number(document.getElementById('qsOb')?.value||0);
+  sheet.cutNotes=Math.max(0,Number(document.getElementById('qsCutNotes')?.value||0));
+  db.actualOpenings[d]=sheet.ob;
+  persistQuickSheetSilent();
+  recalcQuickSheetCenter();
+};
+
+window.updateQsCell=(side,idx,field,value)=>{
+  const {d, sheet}=ensureQuickSheetState();
+  if(!isQuickSheetDateEditable(d)) return;
+  if(!sheet[side] || !sheet[side][idx] || sheet[side][idx].adminLocked) return;
+  if(field==='amount') sheet[side][idx][field]=Math.max(0,Number(value||0));
+  else sheet[side][idx][field]=value;
+  syncQuickSheetRowToMain(d, side, sheet[side][idx]);
+  persistQuickSheetSilent();
+  recalcQuickSheetCenter();
+};
+
+window.addQuickSheetLeftRow=()=>{
+  const {d, sheet}=ensureQuickSheetState();
+  if(!isQuickSheetDateEditable(d)){toast('Back-date is View Only','err');return;}
+  sheet.left.push({uid:'qsl_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),no:'',amount:0,mode:'CASH',adminLocked:false});
+  persistQuickSheetSilent();
+  renderQuickSheet();
+};
+
+window.addQuickSheetRightRow=()=>{
+  const {d, sheet}=ensureQuickSheetState();
+  if(!isQuickSheetDateEditable(d)){toast('Back-date is View Only','err');return;}
+  sheet.right.push({uid:'qsr_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),reason:'',amount:0,adminLocked:false});
+  persistQuickSheetSilent();
+  renderQuickSheet();
+};
+
+window.removeQsRow=(side,idx)=>{
+  const {d, sheet}=ensureQuickSheetState();
+  if(!isQuickSheetDateEditable(d)) return;
+  if(!sheet[side] || !sheet[side][idx] || sheet[side][idx].adminLocked) return;
+  const removed=sheet[side][idx];
+  sheet[side].splice(idx,1);
+  if(side==='left'){
+    db.bills=db.bills.filter(b=>b.qsUid!==removed.uid || b.adminLocked);
+    rebuildQuickSheetMergedBillsForDate(d);
+  } else {
+    db.suspense=db.suspense.filter(s=>s.qsUid!==removed.uid || s.cleared);
+  }
+  while(side==='left' && sheet.left.length<15){
+    sheet.left.push({uid:'qsl_'+Date.now()+'_'+sheet.left.length,no:'',amount:0,mode:'CASH',adminLocked:false});
+  }
+  if(side==='right' && !sheet.right.length){
+    sheet.right.push({uid:'qsr_'+Date.now(),reason:'',amount:0,adminLocked:false});
+  }
+  persistQuickSheetSilent();
+  renderQuickSheet();
+};
+
+function recalcQuickSheetCenter(){
+  const box=document.getElementById('qsCenterSummary');
+  if(!box) return;
+  const {d, sheet}=ensureQuickSheetState();
+  const canEditQs = isQuickSheetDateEditable(d);
+  const ob=Number(sheet.ob||0);
+  const cashRec=sum(sheet.left||[],r=>String(r.mode||'CASH').toUpperCase()==='CASH' ? Number(r.amount||0) : 0);
+  const pendRec=sum(sheet.left||[],r=>String(r.mode||'CASH').toUpperCase()==='PENDING' ? Number(r.amount||0) : 0);
+  const otherRec=sum(sheet.left||[],r=>{
+    const m=String(r.mode||'CASH').toUpperCase();
+    return (m!=='CASH' && m!=='PENDING') ? Number(r.amount||0) : 0;
+  });
+  const paidSusp=sum(sheet.right||[],r=>Number(r.amount||0));
+  const expectedCash=ob + cashRec - paidSusp;
+
+  const notesSum=DENOMS.reduce((acc,n)=>{
+    const item=sheet.denoms?.[n];
+    const q=typeof item==='object' && item!==null ? Number(item.total||0) : Number(item||0);
+    return acc + n*q;
+  },0);
+  const cut=Number(sheet.cutNotes||0);
+  const actualCounted=notesSum + cut;
+  const diff=actualCounted - expectedCash;
+
+  const notesInp=document.getElementById('qsNotesTotal');
+  if(notesInp) notesInp.value=notesSum.toFixed(2);
+
+  box.innerHTML=`
+    <div style="font-weight:700;margin-bottom:8px;color:var(--brand-dark)">Cash Summary & Relief Tally ${!canEditQs?'<span class="pill warn">View Only</span>':''}</div>
+    <div class="sheet-sum-line"><span>Opening Balance (OB)</span><strong>${money(ob)}</strong></div>
+    <div class="sheet-sum-line"><span>Add: Cash Received</span><strong class="positive">+ ${money(cashRec)}</strong></div>
+    <div class="sheet-sum-line"><span>UPI / Card / NEFT (Info)</span><span>${money(otherRec)}</span></div>
+    <div class="sheet-sum-line"><span>Pending Bills (Sent to Dues)</span><span class="warning">${money(pendRec)}</span></div>
+    <div class="sheet-sum-line"><span>Less: Paid / Suspense</span><strong class="negative">- ${money(paidSusp)}</strong></div>
+    <div class="sheet-sum-line" style="margin-top:4px;padding-top:8px;border-top:2px solid var(--brand)">
+      <span><strong>OB + Cash Rec − Paid</strong></span>
+      <strong style="font-size:15px;color:var(--brand-dark)">${money(expectedCash)}</strong>
+    </div>
+    <div class="sheet-sum-line"><span>Counted Cash (Notes + Coins)</span><strong>${money(actualCounted)}</strong></div>
+    <div class="sheet-sum-line">
+      <span><strong>Tally Difference</strong></span>
+      <strong class="${diff < -0.009 ? 'negative' : 'positive'}">${money(diff)}</strong>
+    </div>`;
+}
+
+window.saveQuickSheetClosingTally=()=>{
+  const {d, sheet}=ensureQuickSheetState();
+  if(!isQuickSheetDateEditable(d)){toast('Back-date is View Only (Edit is OFF)','err');return;}
+  db.actualOpenings[d]=Number(sheet.ob||0);
+  const notesSum=DENOMS.reduce((acc,n)=>{
+    const item=sheet.denoms?.[n];
+    const q=typeof item==='object' && item!==null ? Number(item.total||0) : Number(item||0);
+    return acc + n*q;
+  },0);
+  const cut=Number(sheet.cutNotes||0);
+  const actual=notesSum + cut;
+  const cashRec=sum(sheet.left||[],r=>String(r.mode||'CASH').toUpperCase()==='CASH' ? Number(r.amount||0) : 0);
+  const paidSusp=sum(sheet.right||[],r=>Number(r.amount||0));
+  const expected=Number(sheet.ob||0) + cashRec - paidSusp;
+
+  sheet.savedClosing={denoms:sheet.denoms,cutNotes:cut,notesSum,actual,expected,diff:actual-expected,savedAt:new Date().toISOString()};
+  saveDB();
+  recalcQuickSheetCenter();
+  toast(`Relief Tally saved for ${d} (Actual: ${money(actual)}, Diff: ${money(actual-expected)})`);
+};
+
+window.exportQuickSheetExcel=()=>{
+  const {d, sheet}=ensureQuickSheetState();
+  const ob=Number(sheet.ob||0);
+  const cashRec=sum(sheet.left||[],r=>String(r.mode||'CASH').toUpperCase()==='CASH' ? Number(r.amount||0) : 0);
+  const pendRec=sum(sheet.left||[],r=>String(r.mode||'CASH').toUpperCase()==='PENDING' ? Number(r.amount||0) : 0);
+  const otherRec=sum(sheet.left||[],r=>{
+    const m=String(r.mode||'CASH').toUpperCase();
+    return (m!=='CASH' && m!=='PENDING') ? Number(r.amount||0) : 0;
+  });
+  const paidSusp=sum(sheet.right||[],r=>Number(r.amount||0));
+  const expectedCash=ob + cashRec - paidSusp;
+
+  const notesSum=DENOMS.reduce((acc,n)=>{
+    const item=sheet.denoms?.[n];
+    const q=typeof item==='object' && item!==null ? Number(item.total||0) : Number(item||0);
+    return acc + n*q;
+  },0);
+  const cut=Number(sheet.cutNotes||0);
+  const actualCounted=notesSum + cut;
+  const diff=actualCounted - expectedCash;
+
+  const rows=[
+    {kind:'title',cells:['QUICK SHEET — RELIEF CASHIER ENTRY & TALLY ('+d+')']},
+    {kind:'title',cells:[db.counterLabel || 'MANDOVI MOTORS SIDDARTH NAGAR BRANCH']},
+    {kind:'summary',cells:['Opening Balance (OB)',Number(ob.toFixed(2)),'','','','','']},
+    {kind:'blank',cells:[]},
+    {kind:'header',cells:['Sl No','Bill / Vehicle No','Amount (₹)','Mode','Sl No','Payment To / Reason','Amount (₹)']},
+  ];
+
+  const maxLen=Math.max((sheet.left||[]).length, (sheet.right||[]).length);
+  for(let i=0;i<maxLen;i++){
+    const L=sheet.left[i];
+    const R=sheet.right[i];
+    rows.push({kind:'data',cells:[
+      L ? (i+1) : '',
+      L ? (L.no || '') : '',
+      L ? Number(Number(L.amount||0).toFixed(2)) : '',
+      L ? (L.mode || '') : '',
+      R ? (i+1) : '',
+      R ? (R.reason || '') : '',
+      R ? Number(Number(R.amount||0).toFixed(2)) : ''
+    ]});
+  }
+
+  rows.push({kind:'blank',cells:[]});
+  rows.push({kind:'header',cells:['Denomination (₹)','Notes Count','Amount (₹)','','Cash Summary','','Amount (₹)']});
+
+  const summaryLines=[
+    ['Opening Balance (OB)', Number(ob.toFixed(2))],
+    ['Add: Cash Received', Number(cashRec.toFixed(2))],
+    ['UPI / Card / NEFT (Info)', Number(otherRec.toFixed(2))],
+    ['Pending Bills (Sent to Dues)', Number(pendRec.toFixed(2))],
+    ['Less: Paid / Suspense', Number(paidSusp.toFixed(2))],
+    ['Expected Cash (OB + Cash − Paid)', Number(expectedCash.toFixed(2))],
+    ['Counted Cash (Notes + Coins)', Number(actualCounted.toFixed(2))],
+    ['Tally Difference', Number(diff.toFixed(2))],
+    ['Coins / Cutnotes', Number(cut.toFixed(2))]
+  ];
+
+  DENOMS.forEach((n, idx)=>{
+    const item=sheet.denoms?.[n];
+    const q=typeof item==='object' && item!==null ? Number(item.total||0) : Number(item||0);
+    const sLine=summaryLines[idx] || ['',''];
+    rows.push({kind:idx>=5 && idx<=7 ? 'summary' : 'data',cells:[
+      n, q, Number((n*q).toFixed(2)), '', sLine[0], '', sLine[1]
+    ]});
+  });
+
+  rows.push({kind:'summary',cells:['Notes Total','',Number(notesSum.toFixed(2)),'','Grand Total Counted','',Number(actualCounted.toFixed(2))]});
+
+  const blob=buildXlsxBlob([
+    {name:'QuickSheet_'+d,maxCols:7,colWidths:[14,22,15,12,26,12,16],rows}
+  ]);
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(blob);
+  a.href=url;
+  a.download=`QuickSheet_${d}.xlsx`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Quick Sheet Excel (.xlsx) downloaded for '+d);
+};
+
+// Render Quick Sheet immediately on startup (Default Public Mode)
+renderQuickSheet();
+</script>
+</body>
+</html>
