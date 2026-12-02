@@ -184,7 +184,7 @@ th{color:var(--muted);font-weight:650;background:#f8faf9}
 .perm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:6px}
 .perm-item{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#f8fafc}
 body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{background:#0f172a}
-#toast{position:fixed;bottom:20px;right:20px;background:#102a43;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:1100;opacity:0;transform:translateY(16px);pointer-events:none;transition:all .25s ease}
+#toast{position:fixed;bottom:20px;left:20px;background:#102a43;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:1100;opacity:0;transform:translateY(16px);pointer-events:none;transition:all .25s ease}
 #toast.show{opacity:1;transform:translateY(0)}
 #toast.ok{background:#16794b}
 #toast.err{background:#b42318}
@@ -428,6 +428,35 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
           <button type="button" class="secondary fixed" onclick="shareWhatsAppSummary()">📲 Share on WhatsApp</button>
         </div>
         <p id="tallyMsg" class="muted" style="margin-top:8px"></p>
+      </div>
+
+      <div class="card" id="upiCardMatcherCard">
+        <h2 class="section-title">
+          <span>🔎 Daily UPI & Card Excel Matcher (Auto-Date + POS/TID Filter + Split Match)</span>
+          <span class="pill" id="reconDatePill">Date: Auto</span>
+        </h2>
+        <p class="muted">Upload daily bank/POS Excel (<code>.xlsx</code>). It auto-detects the report date, filters <strong>UPI</strong> by POS ID (default: <code>3690836</code>) & <strong>CARD</strong> by TID (default: <code>42633825, 42831595</code>), matches exact & split UPI/Card payments (e.g. <code>2000 + 610 = 2610</code>), and lists every missing or extra amount.</p>
+        <div class="fields">
+          <div class="field three">
+            <label>Upload Daily Report (.xlsx)</label>
+            <input type="file" id="reconExcelFile" accept=".xlsx" onchange="handleReconExcelUpload(this.files[0])" style="padding:6px">
+          </div>
+          <div class="field three">
+            <label>Auto-Detected / Match Date</label>
+            <input type="date" id="reconMatchDate" onchange="runUpiCardRecon()">
+          </div>
+          <div class="field three">
+            <label>UPI POS IDs (comma separated)</label>
+            <input type="text" id="reconUpiPosIds" value="3690836" oninput="saveReconFiltersAndRun()">
+          </div>
+          <div class="field three">
+            <label>Card TIDs (comma separated)</label>
+            <input type="text" id="reconCardTids" value="42633825, 42831595" oninput="saveReconFiltersAndRun()">
+          </div>
+        </div>
+        <div id="reconResultWrap" style="margin-top:14px">
+          <div class="empty">Upload a daily <code>.xlsx</code> report above to auto-detect the date and match UPI & Card transactions.</div>
+        </div>
       </div>
 
       <div class="card">
@@ -774,6 +803,7 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
 <script>
 const KEY='cashCounterProV4';
 const URL_KEY='cashCounterCloudUrl';
+const DEFAULT_CLOUD_URL='https://script.google.com/macros/s/AKfycbySQ4Vf6PiZN-tSSUlr_NyIq0TQXoxeG1mvt2UTYc_YZXSWM48kFPjxSfIZIjg8sT5h/exec';
 const DENOMS=[500,200,100,50,20,10,5,2,1];
 const ROUND_OFF_LIMIT=9;
 const KNOWN_ADDONS=['CCP','MSVALUE','SMP','OS'];
@@ -857,7 +887,11 @@ window.saveQsBackDateSetting=(checked)=>{
   toast(db.allowQsBackDateEdit ? 'Quick Sheet Back-Date Edit: ON' : 'Quick Sheet Back-Date Edit: OFF (View Only)');
 };
 
-function getCloudUrl(){return (localStorage.getItem(URL_KEY)||'').trim()}
+function getCloudUrl(){
+  const saved=(localStorage.getItem(URL_KEY)||'').trim();
+  if(saved) return saved;
+  return String(DEFAULT_CLOUD_URL||'').trim();
+}
 
 function toast(msg,type='ok'){
   const t=document.getElementById('toast');
@@ -1436,6 +1470,7 @@ document.getElementById('billForm').onsubmit=e=>{
 
       db.bills.push({
         id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'_'+idx,
+        batchId:'grp_'+date+'_'+tokens.map(t=>t.token).join('_'),
         no:item.token,
         cust,
         date,
@@ -2531,9 +2566,14 @@ function updateSyncBadge(){
 document.getElementById('cloudUrl').value=getCloudUrl();
 document.getElementById('saveCloudUrl').onclick=()=>{
   const u=document.getElementById('cloudUrl').value.trim();
-  localStorage.setItem(URL_KEY,u);
+  if(u){
+    localStorage.setItem(URL_KEY,u);
+  } else {
+    localStorage.removeItem(URL_KEY);
+  }
+  document.getElementById('cloudUrl').value=getCloudUrl();
   updateSyncBadge();
-  if(u) pushToCloud(false);
+  if(getCloudUrl()) pushToCloud(false);
   else toast('Cloud URL cleared');
 };
 
@@ -3199,6 +3239,456 @@ window.exportQuickSheetExcel=()=>{
 
 // Render Quick Sheet immediately on startup (Default Public Mode)
 renderQuickSheet();
+
+// Pure-JS XLSX Reader (ZIP + DecompressionStream + XML) & Smart UPI/Card Matcher
+let _lastParsedReconExcel = null;
+
+function saveReconFiltersAndRun(){
+  db.reconUpiPosIds = document.getElementById('reconUpiPosIds')?.value || '3690836';
+  db.reconCardTids = document.getElementById('reconCardTids')?.value || '42633825, 42831595';
+  db.lastLocalSaveAt = Date.now();
+  localStorage.setItem(KEY, JSON.stringify(db));
+  if(_lastParsedReconExcel) runUpiCardRecon();
+}
+
+function initReconFilterInputs(){
+  const uInp = document.getElementById('reconUpiPosIds');
+  const cInp = document.getElementById('reconCardTids');
+  const dInp = document.getElementById('reconMatchDate');
+  if(uInp && !uInp.value) uInp.value = db.reconUpiPosIds || '3690836';
+  if(cInp && !cInp.value) cInp.value = db.reconCardTids || '42633825, 42831595';
+  if(dInp && !dInp.value) dInp.value = document.getElementById('tallyDate')?.value || dateToday();
+}
+initReconFilterInputs();
+
+async function inflateRawDeflate(bytes){
+  if(typeof DecompressionStream === 'function'){
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    writer.write(bytes);
+    writer.close();
+    const out = await new Response(ds.readable).arrayBuffer();
+    return new Uint8Array(out);
+  }
+  throw new Error('DecompressionStream not supported');
+}
+
+async function parseZipEntries(arrayBuffer){
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+  const dec = new TextDecoder();
+  const entries = {};
+  let offset = 0;
+  while(offset + 30 <= bytes.length){
+    const sig = view.getUint32(offset, true);
+    if(sig !== 0x04034b50) break;
+    const method = view.getUint16(offset + 8, true);
+    const compSize = view.getUint32(offset + 18, true);
+    const nameLen = view.getUint16(offset + 26, true);
+    const extraLen = view.getUint16(offset + 28, true);
+    const name = dec.decode(bytes.slice(offset + 30, offset + 30 + nameLen));
+    const dataStart = offset + 30 + nameLen + extraLen;
+    const compBytes = bytes.slice(dataStart, dataStart + compSize);
+    if(method === 0){
+      entries[name] = compBytes;
+    } else if(method === 8){
+      entries[name] = await inflateRawDeflate(compBytes);
+    }
+    offset = dataStart + compSize;
+  }
+  return entries;
+}
+
+function colLettersToIndex(ref){
+  const m = String(ref || '').match(/^([A-Z]+)/i);
+  if(!m) return 0;
+  let idx = 0;
+  const s = m[1].toUpperCase();
+  for(let i = 0; i < s.length; i++){
+    idx = idx * 26 + (s.charCodeAt(i) - 64);
+  }
+  return idx - 1;
+}
+
+function parseXlsxWorkbook(arrayBuffer){
+  return parseZipEntries(arrayBuffer).then(entries => {
+    const dec = new TextDecoder();
+    const domParser = new DOMParser();
+
+    // Shared strings
+    const sharedStrings = [];
+    if(entries['xl/sharedStrings.xml']){
+      const ssDoc = domParser.parseFromString(dec.decode(entries['xl/sharedStrings.xml']), 'application/xml');
+      ssDoc.querySelectorAll('si').forEach(si => {
+        const texts = Array.from(si.querySelectorAll('t')).map(t => t.textContent || '');
+        sharedStrings.push(texts.join(''));
+      });
+    }
+
+    // Workbook sheets & rels
+    const wbDoc = domParser.parseFromString(dec.decode(entries['xl/workbook.xml']), 'application/xml');
+    const relsDoc = domParser.parseFromString(dec.decode(entries['xl/_rels/workbook.xml.rels']), 'application/xml');
+    const relMap = {};
+    relsDoc.querySelectorAll('Relationship').forEach(r => {
+      const id = r.getAttribute('Id');
+      const target = r.getAttribute('Target') || '';
+      const normTarget = target.replace(/^\/+/, '').replace(/^xl\//, '');
+      relMap[id] = 'xl/' + normTarget;
+    });
+
+    const resultSheets = {};
+    wbDoc.querySelectorAll('sheets > sheet').forEach(sh => {
+      const sheetName = sh.getAttribute('name') || 'Sheet';
+      const rId = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      const path = relMap[rId];
+      if(!path || !entries[path]) return;
+
+      const sDoc = domParser.parseFromString(dec.decode(entries[path]), 'application/xml');
+      const rowMap = new Map();
+      let maxCol = 0;
+      sDoc.querySelectorAll('sheetData > row').forEach(rowEl => {
+        const rIdx = parseInt(rowEl.getAttribute('r') || '0', 10) - 1;
+        if(rIdx < 0) return;
+        const cells = [];
+        rowEl.querySelectorAll('c').forEach(cEl => {
+          const ref = cEl.getAttribute('r') || '';
+          const cIdx = colLettersToIndex(ref);
+          if(cIdx > maxCol) maxCol = cIdx;
+          const tAttr = cEl.getAttribute('t');
+          let val = '';
+          if(tAttr === 'inlineStr'){
+            val = Array.from(cEl.querySelectorAll('is t')).map(x => x.textContent || '').join('');
+          } else {
+            const vEl = cEl.querySelector('v');
+            const rawV = vEl ? (vEl.textContent || '') : '';
+            if(tAttr === 's'){
+              val = sharedStrings[parseInt(rawV, 10)] ?? '';
+            } else {
+              val = rawV;
+            }
+          }
+          cells[cIdx] = val;
+        });
+        rowMap.set(rIdx, cells);
+      });
+
+      const sortedRows = Array.from(rowMap.keys()).sort((a,b)=>a-b);
+      if(!sortedRows.length){ resultSheets[sheetName] = []; return; }
+      const headers = (rowMap.get(sortedRows[0]) || []).map(h => String(h || '').trim());
+      const rows = [];
+      for(let i = 1; i < sortedRows.length; i++){
+        const rawRow = rowMap.get(sortedRows[i]) || [];
+        const obj = {};
+        for(let c = 0; c <= maxCol; c++){
+          const key = headers[c] || ('Col_' + c);
+          obj[key] = rawRow[c] !== undefined ? String(rawRow[c]).trim() : '';
+        }
+        if(Object.values(obj).some(v => v !== '')) rows.push(obj);
+      }
+      resultSheets[sheetName] = rows;
+    });
+    return resultSheets;
+  });
+}
+
+function extractIsoDate(valStr){
+  const s = String(valStr || '').trim();
+  const m1 = s.match(/(\d{4}-\d{2}-\d{2})/);
+  if(m1) return m1[1];
+  const m2 = s.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
+  if(m2) return `${m2[3]}-${m2[2]}-${m2[1]}`;
+  return '';
+}
+
+function parseCleanNumber(v){
+  const n = Number(String(v ?? '').replace(/,/g, '').replace(/^'/, '').trim());
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}
+
+window.handleReconExcelUpload = async (file) => {
+  if(!file) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const sheets = await parseXlsxWorkbook(buf);
+    _lastParsedReconExcel = { fileName: file.name, sheets };
+
+    // Auto-detect date from UPI or CARD rows
+    let detectedDate = '';
+    const upiRows = sheets['UPI'] || [];
+    const cardRows = sheets['CARD'] || [];
+    for(const r of upiRows){
+      const status = String(r['Txn Status'] || '').toLowerCase();
+      if(status === 'success'){
+        const d = extractIsoDate(r['Txn Time'] || r['Date'] || '');
+        if(d){ detectedDate = d; break; }
+      }
+    }
+    if(!detectedDate){
+      for(const r of cardRows){
+        const status = String(r['Txn Status'] || '').toLowerCase();
+        if(status === 'success'){
+          const d = extractIsoDate(r['Date'] || r['Settlement Date'] || '');
+          if(d){ detectedDate = d; break; }
+        }
+      }
+    }
+
+    const dInp = document.getElementById('reconMatchDate');
+    if(detectedDate && dInp){
+      dInp.value = detectedDate;
+    } else if(dInp && !dInp.value){
+      dInp.value = document.getElementById('tallyDate')?.value || dateToday();
+    }
+
+    runUpiCardRecon();
+    toast(`Loaded ${file.name} (Auto Date: ${dInp?.value || 'Today'})`);
+  } catch(err){
+    toast('Failed to read .xlsx file: ' + (err.message || err), 'err');
+  }
+};
+
+function smartMatchTransactions(excelItems, appItems){
+  const usedEx = new Set();
+  const usedApp = new Set();
+  const exactMatches = [];
+  const splitMatches = [];
+
+  // 1. Exact 1-to-1 matches (0.01 tolerance)
+  appItems.forEach((a, ai) => {
+    const idx = excelItems.findIndex((e, ei) => !usedEx.has(ei) && Math.abs(e.amt - a.amt) <= 0.01);
+    if(idx !== -1){
+      usedEx.add(idx);
+      usedApp.add(ai);
+      exactMatches.push({ appList: [a], excelList: [excelItems[idx]] });
+    }
+  });
+
+  // 2. 1 App entry = Sum of 2..5 Excel entries (e.g. Customer paid 2000 + 610 = 2610)
+  appItems.forEach((a, ai) => {
+    if(usedApp.has(ai)) return;
+    const target = a.amt;
+    if(target <= 0) return;
+    const avail = excelItems.map((_, i) => i).filter(i => !usedEx.has(i) && excelItems[i].amt <= target + 0.01);
+    let foundSubset = null;
+    function findExSum(startIdx, currSum, chosen, maxLen){
+      if(foundSubset) return;
+      if(Math.abs(currSum - target) <= 0.01 && chosen.length >= 2){
+        foundSubset = chosen.slice();
+        return;
+      }
+      if(chosen.length >= maxLen || currSum > target + 0.01) return;
+      for(let k = startIdx; k < avail.length; k++){
+        const exIdx = avail[k];
+        chosen.push(exIdx);
+        findExSum(k + 1, Math.round((currSum + excelItems[exIdx].amt) * 100) / 100, chosen, maxLen);
+        if(foundSubset) return;
+        chosen.pop();
+      }
+    }
+    findExSum(0, 0, [], 5);
+    if(foundSubset){
+      foundSubset.forEach(exIdx => usedEx.add(exIdx));
+      usedApp.add(ai);
+      splitMatches.push({
+        appList: [a],
+        excelList: foundSubset.map(exIdx => excelItems[exIdx])
+      });
+    }
+  });
+
+  // 3. 1 Excel entry = Sum of 2..5 App bills (e.g. Customer paid single UPI for 2-3 separate bills)
+  excelItems.forEach((e, ei) => {
+    if(usedEx.has(ei)) return;
+    const target = e.amt;
+    if(target <= 0) return;
+    const availApp = appItems.map((_, i) => i).filter(i => !usedApp.has(i) && appItems[i].amt <= target + 0.01);
+    let foundAppSubset = null;
+    function findAppSum(startIdx, currSum, chosen, maxLen){
+      if(foundAppSubset) return;
+      if(Math.abs(currSum - target) <= 0.01 && chosen.length >= 2){
+        foundAppSubset = chosen.slice();
+        return;
+      }
+      if(chosen.length >= maxLen || currSum > target + 0.01) return;
+      for(let k = startIdx; k < availApp.length; k++){
+        const aIdx = availApp[k];
+        chosen.push(aIdx);
+        findAppSum(k + 1, Math.round((currSum + appItems[aIdx].amt) * 100) / 100, chosen, maxLen);
+        if(foundAppSubset) return;
+        chosen.pop();
+      }
+    }
+    findAppSum(0, 0, [], 5);
+    if(foundAppSubset){
+      foundAppSubset.forEach(aIdx => usedApp.add(aIdx));
+      usedEx.add(ei);
+      splitMatches.push({
+        appList: foundAppSubset.map(aIdx => appItems[aIdx]),
+        excelList: [e]
+      });
+    }
+  });
+
+  const missingInApp = excelItems.filter((_, i) => !usedEx.has(i));
+  const extraInApp = appItems.filter((_, i) => !usedApp.has(i));
+
+  return { exactMatches, splitMatches, missingInApp, extraInApp };
+}
+
+window.runUpiCardRecon = () => {
+  const wrap = document.getElementById('reconResultWrap');
+  const pill = document.getElementById('reconDatePill');
+  const targetDate = document.getElementById('reconMatchDate')?.value || document.getElementById('tallyDate')?.value || dateToday();
+  if(pill) pill.textContent = 'Date: ' + targetDate;
+
+  if(!_lastParsedReconExcel){
+    if(wrap) wrap.innerHTML = '<div class="empty">Upload a daily <code>.xlsx</code> report above to auto-detect the date and match UPI & Card transactions.</div>';
+    return;
+  }
+
+  const posIds = (document.getElementById('reconUpiPosIds')?.value || '3690836')
+    .split(',').map(s => s.trim()).filter(Boolean);
+  const cardTids = (document.getElementById('reconCardTids')?.value || '42633825, 42831595')
+    .split(',').map(s => s.replace(/^'/, '').trim()).filter(Boolean);
+
+  const upiSheet = _lastParsedReconExcel.sheets['UPI'] || [];
+  const cardSheet = _lastParsedReconExcel.sheets['CARD'] || [];
+
+  const filteredUpiEx = [];
+  upiSheet.forEach((r, idx) => {
+    const status = String(r['Txn Status'] || '').toLowerCase();
+    const txnType = String(r['Txn Type'] || 'SALE').toUpperCase();
+    const posId = String(r['POS Id'] || '').replace(/^'/, '').trim();
+    const tid = String(r['TID'] || '').replace(/^'/, '').trim();
+    const rowDate = extractIsoDate(r['Txn Time'] || r['Date'] || '');
+    const amt = parseCleanNumber(r['Txn Amt'] || r['Authorized transaction amount'] || 0);
+    const posMatch = posIds.some(p => posId === p || tid === p);
+    if(status === 'success' && txnType === 'SALE' && posMatch && (!rowDate || rowDate === targetDate) && amt > 0){
+      filteredUpiEx.push({
+        id: 'upi_ex_' + idx,
+        amt,
+        label: `₹${amt.toLocaleString('en-IN')}`,
+        sub: `${r['Txn Time'] || ''} • ${r['Customer VPA'] || r['RRN'] || 'POS ' + posId}`
+      });
+    }
+  });
+
+  const filteredCardEx = [];
+  cardSheet.forEach((r, idx) => {
+    const status = String(r['Txn Status'] || '').toLowerCase();
+    const txnType = String(r['Type'] || 'SALE').toUpperCase();
+    const tid = String(r['TID'] || '').replace(/^'/, '').trim();
+    const rowDate = extractIsoDate(r['Date'] || '');
+    const amt = parseCleanNumber(r['Amount'] || 0);
+    const tidMatch = cardTids.some(t => tid === t);
+    if(status === 'success' && txnType === 'SALE' && tidMatch && (!rowDate || rowDate === targetDate) && amt > 0){
+      filteredCardEx.push({
+        id: 'card_ex_' + idx,
+        amt,
+        label: `₹${amt.toLocaleString('en-IN')}`,
+        sub: `${r['Date'] || ''} • TID ${tid} • ${r['Name'] || r['Invoice'] || ''}`
+      });
+    }
+  });
+
+  const dayBills = billsOn(targetDate);
+  // Group comma-separated bills entered together (by batchId or identical date+time when linked via parentBillNo/addons)
+  const billGroups = new Map();
+  dayBills.forEach(b => {
+    const gKey = b.batchId
+      ? ('batch:' + b.batchId)
+      : ((b.parentBillNo || (Array.isArray(b.addons) && b.addons.length)) ? ('ts:' + b.date + '|' + (b.cust || '')) : ('single:' + b.id));
+    if(!billGroups.has(gKey)){
+      billGroups.set(gKey, {
+        id: gKey,
+        nos: [],
+        cust: b.cust || '',
+        upi: 0,
+        card: 0
+      });
+    }
+    const g = billGroups.get(gKey);
+    g.nos.push(b.no);
+    if(!g.cust && b.cust) g.cust = b.cust;
+    g.upi = Math.round((g.upi + Number(b.upi || 0)) * 100) / 100;
+    g.card = Math.round((g.card + Number(b.card || 0)) * 100) / 100;
+  });
+
+  const appUpiItems = [];
+  const appCardItems = [];
+  billGroups.forEach(g => {
+    const billLabel = g.nos.length > 1 ? `Bills [${g.nos.join(' + ')}]` : `Bill #${g.nos[0]}`;
+    if(g.upi > 0){
+      appUpiItems.push({
+        id: g.id + '_u',
+        amt: g.upi,
+        label: `${billLabel} (${money(g.upi)})`,
+        sub: g.cust || (g.nos.length > 1 ? 'Combined Multi-Bill UPI' : 'App UPI')
+      });
+    }
+    if(g.card > 0){
+      appCardItems.push({
+        id: g.id + '_c',
+        amt: g.card,
+        label: `${billLabel} (${money(g.card)})`,
+        sub: g.cust || (g.nos.length > 1 ? 'Combined Multi-Bill Card' : 'App Card')
+      });
+    }
+  });
+
+  const upiRes = smartMatchTransactions(filteredUpiEx, appUpiItems);
+  const cardRes = smartMatchTransactions(filteredCardEx, appCardItems);
+
+  const exUpiSum = sum(filteredUpiEx, x => x.amt);
+  const appUpiSum = sum(appUpiItems, x => x.amt);
+  const upiDiff = Math.round((exUpiSum - appUpiSum) * 100) / 100;
+
+  const exCardSum = sum(filteredCardEx, x => x.amt);
+  const appCardSum = sum(appCardItems, x => x.amt);
+  const cardDiff = Math.round((exCardSum - appCardSum) * 100) / 100;
+
+  function renderSectionBlock(title, res, modeName){
+    const splitHtml = res.splitMatches.length
+      ? res.splitMatches.map(m => `<div style="padding:4px 0;border-bottom:1px dashed var(--line)">✅ <strong>${esc(m.appList.map(a=>a.label).join(' + '))}</strong> = <strong>${m.excelList.map(e=>money(e.amt)).join(' + ')}</strong> <span class="muted">(${esc(m.excelList.map(e=>e.sub).join(' | '))})</span></div>`).join('')
+      : '<div class="muted">None</div>';
+
+    const missHtml = res.missingInApp.length
+      ? res.missingInApp.map(e => `<div style="padding:4px 0;border-bottom:1px dashed var(--line)" class="negative">⚠️ <strong>${money(e.amt)}</strong> <span class="muted">— ${esc(e.sub)}</span></div>`).join('')
+      : '<div class="positive">No missing items in App</div>';
+
+    const extraHtml = res.extraInApp.length
+      ? res.extraInApp.map(a => `<div style="padding:4px 0;border-bottom:1px dashed var(--line)" class="warning">❌ <strong>${esc(a.label)}</strong> <span class="muted">— ${esc(a.sub)}</span></div>`).join('')
+      : '<div class="positive">No extra/unmatched items in App</div>';
+
+    return `<div class="sheet-panel" style="margin-top:10px">
+      <div style="font-weight:700;margin-bottom:8px;color:var(--brand-dark)">${title}</div>
+      <div style="margin-bottom:8px"><strong>Split / Combined Matches (${res.splitMatches.length}):</strong>${splitHtml}</div>
+      <div style="margin-bottom:8px"><strong>In Excel Report, Missing in App (${res.missingInApp.length}):</strong>${missHtml}</div>
+      <div><strong>In App ${modeName}, Not Matched in Excel (${res.extraInApp.length}):</strong>${extraHtml}</div>
+      <div class="muted" style="margin-top:8px">Exact Matched Count: <strong>${res.exactMatches.length}</strong></div>
+    </div>`;
+  }
+
+  wrap.innerHTML = `
+    <div class="grid" style="margin-top:6px">
+      <div class="card half" style="padding:12px">
+        <div class="muted">UPI (${esc(posIds.join(', '))}) • ${filteredUpiEx.length} Txns</div>
+        <div class="sheet-sum-line"><span>Excel UPI Total</span><strong>${money(exUpiSum)}</strong></div>
+        <div class="sheet-sum-line"><span>App UPI Total</span><strong>${money(appUpiSum)}</strong></div>
+        <div class="sheet-sum-line"><span><strong>UPI Difference (Excel − App)</strong></span><strong class="${Math.abs(upiDiff)<=0.01?'positive':'negative'}">${money(upiDiff)}</strong></div>
+      </div>
+      <div class="card half" style="padding:12px">
+        <div class="muted">CARD (${esc(cardTids.join(', '))}) • ${filteredCardEx.length} Txns</div>
+        <div class="sheet-sum-line"><span>Excel Card Total</span><strong>${money(exCardSum)}</strong></div>
+        <div class="sheet-sum-line"><span>App Card Total</span><strong>${money(appCardSum)}</strong></div>
+        <div class="sheet-sum-line"><span><strong>Card Difference (Excel − App)</strong></span><strong class="${Math.abs(cardDiff)<=0.01?'positive':'negative'}">${money(cardDiff)}</strong></div>
+      </div>
+    </div>
+    ${renderSectionBlock('UPI Reconciliation Details', upiRes, 'UPI')}
+    ${renderSectionBlock('CARD Reconciliation Details', cardRes, 'Card')}
+  `;
+};
+
 </script>
 </body>
 </html>
