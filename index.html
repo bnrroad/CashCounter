@@ -205,6 +205,13 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
   .card{box-shadow:none;break-inside:avoid}
 }
 </style>
+<!-- Firebase App & Firestore SDK (Compat for Single HTML) -->
+<script>
+const fbBase = "https://www.gstatic." + "com/firebasejs/10.12.2/";
+document.write('<scr' + 'ipt src="' + fbBase + 'firebase-app-compat.js"><\/scr' + 'ipt>');
+document.write('<scr' + 'ipt src="' + fbBase + 'firebase-firestore-compat.js"><\/scr' + 'ipt>');
+</script>
+
 </head>
 <body>
 
@@ -231,6 +238,7 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
   <button data-tab="payment">3. Payments</button>
   <button data-tab="tally">4. Cash Tally</button>
   <button data-tab="reports">5. Reports</button>
+  <button data-tab="search">🔎 Search</button>
   <button data-tab="pending">Pending Dues <span id="dueCountBadge" class="pill due" style="margin-left:4px">0</span></button>
   <button class="active" data-tab="sheet">Quick Sheet</button>
   <button data-tab="dashboard">Dashboard</button>
@@ -272,6 +280,8 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
             <div class="field three"><label>UPI received (₹)</label><input id="billUpi" type="number" min="0" step="0.01" value="0" tabindex="7"></div>
             <div class="field three"><label>Card received (₹)</label><input id="billCard" type="number" min="0" step="0.01" value="0" tabindex="8"></div>
             <div class="field three"><label>NEFT received (₹)</label><input id="billNeft" type="number" min="0" step="0.01" value="0" tabindex="9"></div>
+            <div class="field three"><label>Cheque received (₹)</label><input id="billCheque" type="number" min="0" step="0.01" value="0" tabindex="9"></div>
+            <div class="field three"><label>Cheque No / Bank (optional)</label><input id="billChequeRef" placeholder="e.g. HDFC 123456" tabindex="-1"></div>
 
             <div class="field half"><div id="billCheck" class="notice">Bill amount: ₹0.00 • Received: ₹0.00</div></div>
             <div class="field half"><div id="billDifference" class="notice positive">Balance / Round-off: ₹0.00</div></div>
@@ -481,6 +491,7 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
               <option value="UPI">UPI Only</option>
               <option value="CARD">Card Only</option>
               <option value="NEFT">NEFT Only</option>
+              <option value="CHEQUE">Cheque Only</option>
             </select>
           </div>
           <div class="field three" style="align-self:end"><button id="runReport">Run report</button></div>
@@ -511,6 +522,44 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
         </h2>
         <p class="muted">Remains until settled via Cash, UPI, Card, or NEFT regardless of date.</p>
         <div id="pendingTable" class="table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- SEARCH TAB -->
+  <section id="search" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">🔎 Global Search / ಎಲ್ಲಾ ದಾಖಲೆಗಳ ಹುಡುಕಾಟ</h2>
+        <p class="muted">Search by Bill No, Customer/Vehicle, Cheque No, Suspense Party/Reason, Payment Description, or Amount (₹) across all dates.</p>
+        <div class="fields">
+          <div class="field wide">
+            <label>Search Text or Amount (₹)</label>
+            <input id="globalSearchInput" type="text" placeholder="e.g. BC9470, KA09, ABHI, CNG, 182, HDFC..." oninput="runGlobalSearch()">
+          </div>
+          <div class="field three">
+            <label>Module Filter</label>
+            <select id="globalSearchModule" onchange="runGlobalSearch()">
+              <option value="ALL">All Modules (Bills, Dues, Suspense, Payments)</option>
+              <option value="BILLS">Bills Only</option>
+              <option value="DUES">Pending Dues Only</option>
+              <option value="SUSPENSE">Suspense Only</option>
+              <option value="PAYMENTS">Payments Only</option>
+            </select>
+          </div>
+          <div class="field three">
+            <label>Date Filter (optional)</label>
+            <input id="globalSearchDate" type="date" onchange="runGlobalSearch()">
+          </div>
+          <div class="field three" style="align-self:end">
+            <button type="button" class="secondary" onclick="clearGlobalSearch()">Clear Search</button>
+          </div>
+        </div>
+        <hr>
+        <div id="globalSearchResults">
+          <div class="empty">Type any Bill No, Name, Vehicle, Cheque Ref, or Amount above to search instantly.</div>
+        </div>
       </div>
     </div>
   </section>
@@ -592,6 +641,7 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
           <div><div class="muted">UPI</div><strong id="mUpi">₹0.00</strong></div>
           <div><div class="muted">Card</div><strong id="mCard">₹0.00</strong></div>
           <div><div class="muted">NEFT</div><strong id="mNeft">₹0.00</strong></div>
+          <div><div class="muted">Cheque</div><strong id="mCheque">₹0.00</strong></div>
         </div>
       </div>
 
@@ -667,6 +717,7 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
             <label class="perm-item"><input type="checkbox" data-perm-tab="payment" checked> 3. Payments</label>
             <label class="perm-item"><input type="checkbox" data-perm-tab="tally" checked> 4. Cash Tally</label>
             <label class="perm-item"><input type="checkbox" data-perm-tab="reports" checked> 5. Reports</label>
+            <label class="perm-item"><input type="checkbox" data-perm-tab="search" checked> 🔎 Search</label>
             <label class="perm-item"><input type="checkbox" data-perm-tab="pending" checked> Pending Dues</label>
             <label class="perm-item"><input type="checkbox" data-perm-tab="sheet" checked> Quick Sheet</label>
             <label class="perm-item"><input type="checkbox" data-perm-tab="dashboard" checked> Dashboard</label>
@@ -775,6 +826,34 @@ body.theme-midnight-dark .perm-item,body.theme-obsidian-dark .perm-item{backgrou
   </div>
 </div>
 
+<!-- EDIT BILL MODAL (SINGLE CLEAN MODAL REPLACING BROWSER PROMPTS) -->
+<div class="modal-backdrop" id="editBillModal">
+  <div class="modal-card" style="max-width:540px">
+    <h3 class="section-title" style="margin-bottom:6px">✏️ Edit Bill</h3>
+    <p class="muted" id="editBillModalSub" style="margin:0 0 12px"></p>
+    <input type="hidden" id="editBillId">
+    <div class="fields">
+      <div class="field half"><label>Bill Date *</label><input type="date" id="ebDate"></div>
+      <div class="field half"><label>Time</label><input type="time" id="ebTime"></div>
+      <div class="field half"><label>Bill / Job Card No. *</label><input type="text" id="ebNo"></div>
+      <div class="field half"><label>Customer / Vehicle No.</label><input type="text" id="ebCust"></div>
+      <div class="field half"><label>Total Bill Amount (₹) *</label><input type="number" min="0" step="0.01" id="ebTotal" oninput="recalcEditBillModal()"></div>
+      <div class="field half"><label>Cash (₹)</label><input type="number" min="0" step="0.01" id="ebCash" oninput="recalcEditBillModal()"></div>
+      <div class="field half"><label>UPI (₹)</label><input type="number" min="0" step="0.01" id="ebUpi" oninput="recalcEditBillModal()"></div>
+      <div class="field half"><label>Card (₹)</label><input type="number" min="0" step="0.01" id="ebCard" oninput="recalcEditBillModal()"></div>
+      <div class="field half"><label>NEFT (₹)</label><input type="number" min="0" step="0.01" id="ebNeft" oninput="recalcEditBillModal()"></div>
+      <div class="field half"><label>Cheque (₹)</label><input type="number" min="0" step="0.01" id="ebCheque" oninput="recalcEditBillModal()"></div>
+      <div class="field full"><label>Cheque No / Bank (optional)</label><input type="text" id="ebChequeRef" placeholder="e.g. SBI 789012"></div>
+      <div class="field full"><div class="notice" id="ebStatusPreview">Bill: ₹0.00 • Paid: ₹0.00</div></div>
+    </div>
+    <hr>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" class="secondary fixed" onclick="closeEditBillModal()">Cancel</button>
+      <button type="button" class="fixed" onclick="saveEditBillModal()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
 <!-- ADMIN UNLOCK MODAL (TRIPLE-CLICK TITLE -> SELECT USER PROFILE & ENTER PIN) -->
 <div class="modal-backdrop" id="adminUnlockModal" style="z-index:2100">
   <div class="modal-card" style="max-width:380px">
@@ -807,7 +886,7 @@ const DEFAULT_CLOUD_URL='https://script.google.com/macros/s/AKfycbySQ4Vf6PiZN-tS
 const DENOMS=[500,200,100,50,20,10,5,2,1];
 const ROUND_OFF_LIMIT=9;
 const KNOWN_ADDONS=['CCP','MSVALUE','SMP','OS'];
-const ALL_TABS=['bill','suspense','payment','tally','reports','pending','sheet','dashboard','settings'];
+const ALL_TABS=['bill','suspense','payment','tally','reports','search','pending','sheet','dashboard','settings'];
 
 function defaultUserObj(){
   return {
@@ -816,7 +895,7 @@ function defaultUserObj(){
     role:'Admin / Cashier',
     passcode:'',
     theme:'default',
-    tabs:{bill:true,suspense:true,payment:true,tally:true,reports:true,pending:true,sheet:true,dashboard:true,settings:true},
+    tabs:{bill:true,suspense:true,payment:true,tally:true,reports:true,search:true,pending:true,sheet:true,dashboard:true,settings:true},
     actions:{add:true,edit:true,delete:true,tallySave:true,export:true}
   };
 }
@@ -875,6 +954,7 @@ function canDo(actionKey){
 }
 
 function saveDB(skipCloud=false){
+  syncMainToQuickSheets();
   db.lastLocalSaveAt = Date.now();
   localStorage.setItem(KEY,JSON.stringify(db));
   renderAll();
@@ -971,6 +1051,8 @@ function calcDay(date){
   const upi=sum(bs,b=>Number(b.upi||0));
   const card=sum(bs,b=>Number(b.card||0));
   const neft=sum(bs,b=>Number(b.neft||0));
+  const cheque=sum(bs,b=>Number(b.cheque||0));
+
   const sales=sum(bs,b=>b.isDueSettlement ? 0 : Number(b.total||0));
 
   const cashOutPaid=sum(ps,p=>{
@@ -996,7 +1078,7 @@ function calcDay(date){
   const counterExpected=actOpen + cash - cashOutPaid - daySuspOutTotal + daySuspInTotal;
   const expected=realBook - c2c - suspOutTotal + suspInTotal;
 
-  return {bs,ps,cash,upi,card,neft,sales,cashOutPaid,actOpen,counterExpected,realBook,c2c,suspOutList,suspInList,suspOutTotal,suspInTotal,daySuspOutList,daySuspInList,daySuspOutTotal,daySuspInTotal,expected};
+  return {bs,ps,cash,upi,card,neft,cheque,sales,cashOutPaid,actOpen,counterExpected,realBook,c2c,suspOutList,suspInList,suspOutTotal,suspInTotal,daySuspOutList,daySuspInList,daySuspOutTotal,daySuspInTotal,expected};
 }
 
 // Denomination UI
@@ -1059,6 +1141,7 @@ function switchTab(id){
   if(id==='tally')loadTally();
   if(id==='sheet')renderQuickSheet();
   if(id==='reports')runReport();
+  if(id==='search')runGlobalSearch();
 }
 
 (function setupTripleClickAdmin(){
@@ -1281,7 +1364,7 @@ function updateBillLiveSearch(tokens){
     const addonSummary=(Array.isArray(b.addons)&&b.addons.length)
       ? ' + ' + b.addons.map(a=>`<span class="addon-tag">${esc(a.name)}: ${money(a.amount)}</span>`).join(' ')
       : '';
-    return `• <strong>#${esc(b.no)}</strong>${parentInfo}${addonSummary} (${getDate(b.date)}) — ${esc(b.cust||'—')} | Amt: ${money(b.total)} | Cash: ${money(b.cash)}, UPI: ${money(b.upi)}, Card: ${money(b.card)}, NEFT: ${money(b.neft||0)} | <strong>${st}</strong>`;
+    return `• <strong>#${esc(b.no)}</strong>${parentInfo}${addonSummary} (${getDate(b.date)}) — ${esc(b.cust||'—')} | Amt: ${money(b.total)} | Cash: ${money(b.cash)}, UPI: ${money(b.upi)}, Card: ${money(b.card)}, NEFT: ${money(b.neft||0)}, Cheque: ${money(b.cheque||0)}${b.chequeRef?' ('+esc(b.chequeRef)+')':''} | <strong>${st}</strong>`;
   }).join('<br>');
 }
 
@@ -1325,7 +1408,7 @@ function setupBillTabFlow(){
       if(quickFilledThisBill){
         btnCard.focus();
       }else{
-        document.getElementById('billNeft').focus();
+        document.getElementById('billCheque').focus();
       }
     }
   });
@@ -1339,13 +1422,14 @@ window.quickFill=mode=>{
   document.getElementById('billUpi').value=mode==='upi'?total:0;
   document.getElementById('billCard').value=mode==='card'?total:0;
   document.getElementById('billNeft').value=mode==='neft'?total:0;
+  document.getElementById('billCheque').value=mode==='cheque'?total:0;
   quickFilledThisBill=true;
   checkBill();
   setTimeout(()=>document.getElementById('btnSaveBill').focus(),10);
 };
 
 document.getElementById('billDenomToggle').onchange=e=>document.getElementById('billDenom').hidden=!e.target.checked;
-['billTotal','billCash','billUpi','billCard','billNeft'].forEach(id=>{
+['billTotal','billCash','billUpi','billCard','billNeft','billCheque'].forEach(id=>{
   document.getElementById(id).oninput=()=>{
     if(id!=='billTotal') quickFilledThisBill=false;
     checkBill();
@@ -1354,13 +1438,13 @@ document.getElementById('billDenomToggle').onchange=e=>document.getElementById('
 
 function getBillDiff(b){
   if(b.difference!==undefined) return Number(b.difference);
-  const paid=Number(b.cash||0)+Number(b.upi||0)+Number(b.card||0)+Number(b.neft||0);
+  const paid=Number(b.cash||0)+Number(b.upi||0)+Number(b.card||0)+Number(b.neft||0)+Number(b.cheque||0);
   return Math.round((paid-Number(b.total||0))*100)/100;
 }
 
 function checkBill(){
   const total=val('billTotal');
-  const split=val('billCash')+val('billUpi')+val('billCard')+val('billNeft');
+  const split=val('billCash')+val('billUpi')+val('billCard')+val('billNeft')+val('billCheque');
   const diff=Math.round((split-total)*100)/100;
   const d=document.getElementById('billCheck');
   const label=document.getElementById('billDifference');
@@ -1394,7 +1478,7 @@ document.getElementById('billForm').onsubmit=e=>{
   const chosenDate=document.getElementById('billDateOnly').value || dateToday();
   const chosenTime=document.getElementById('billTimeOnly').value || localTimeNow();
   const date=`${chosenDate}T${chosenTime}`;
-  const grandTotal=val('billTotal'), cash=val('billCash'), upi=val('billUpi'), card=val('billCard'), neft=val('billNeft');
+  const grandTotal=val('billTotal'), cash=val('billCash'), upi=val('billUpi'), card=val('billCard'), neft=val('billNeft'), cheque=val('billCheque'), chequeRef=(document.getElementById('billChequeRef')?.value||'').trim();
 
   if(!tokens.length){toast('Enter valid Bill No.','err');document.getElementById('billNo').focus();return;}
 
@@ -1412,13 +1496,13 @@ document.getElementById('billForm').onsubmit=e=>{
     if(!tokens[0].isAddon && db.bills.some(b=>!b.isAddon && b.no.toLowerCase()===no.toLowerCase()&&getDate(b.date)===chosenDate)){
       toast('Bill number already exists on '+chosenDate+'!','err');return;
     }
-    const diff=Math.round((cash+upi+card+neft-grandTotal)*100)/100;
+    const diff=Math.round((cash+upi+card+neft+cheque-grandTotal)*100)/100;
     const isDue=diff < -ROUND_OFF_LIMIT;
     const roundOff=(diff >= -ROUND_OFF_LIMIT && diff < -0.009)?Math.abs(diff):0;
 
     db.bills.push({
       id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
-      no,cust,date,total:grandTotal,cash,upi,card,neft,difference:diff,roundOff,isDue,denominations,
+      no,cust,date,total:grandTotal,cash,upi,card,neft,cheque,chequeRef,difference:diff,roundOff,isDue,denominations,
       isAddon:tokens[0].isAddon
     });
   } else {
@@ -1453,8 +1537,8 @@ document.getElementById('billForm').onsubmit=e=>{
     const parentBillNo=primaryBills.length ? primaryBills.map(x=>x.token).join(', ') : '';
     const addonsList=entries.filter(x=>x.isAddon).map(x=>({name:x.token,amount:x.amount}));
 
-    // Proportionally allocate Cash, UPI, Card, NEFT across the entries so totals & tally match 100%
-    let remCash=cash, remUpi=upi, remCard=card, remNeft=neft;
+    // Proportionally allocate Cash, UPI, Card, NEFT, Cheque across the entries so totals & tally match 100%
+    let remCash=cash, remUpi=upi, remCard=card, remNeft=neft, remCheque=cheque;
     entries.forEach((item,idx)=>{
       const isLast=(idx===entries.length-1);
       const ratio=grandTotal>0 ? (item.amount/grandTotal) : 0;
@@ -1462,9 +1546,10 @@ document.getElementById('billForm').onsubmit=e=>{
       const uShare=isLast ? Math.round(remUpi*100)/100 : Math.round(upi*ratio*100)/100;
       const kShare=isLast ? Math.round(remCard*100)/100 : Math.round(card*ratio*100)/100;
       const nShare=isLast ? Math.round(remNeft*100)/100 : Math.round(neft*ratio*100)/100;
-      remCash-=cShare; remUpi-=uShare; remCard-=kShare; remNeft-=nShare;
+      const qShare=isLast ? Math.round(remCheque*100)/100 : Math.round(cheque*ratio*100)/100;
+      remCash-=cShare; remUpi-=uShare; remCard-=kShare; remNeft-=nShare; remCheque-=qShare;
 
-      const diff=Math.round((cShare+uShare+kShare+nShare-item.amount)*100)/100;
+      const diff=Math.round((cShare+uShare+kShare+nShare+qShare-item.amount)*100)/100;
       const isDue=diff < -ROUND_OFF_LIMIT;
       const roundOff=(diff >= -ROUND_OFF_LIMIT && diff < -0.009)?Math.abs(diff):0;
 
@@ -1479,6 +1564,8 @@ document.getElementById('billForm').onsubmit=e=>{
         upi:uShare,
         card:kShare,
         neft:nShare,
+        cheque:qShare,
+        chequeRef:idx===0?chequeRef:'',
         difference:diff,
         roundOff,
         isDue,
@@ -1500,6 +1587,8 @@ document.getElementById('billForm').onsubmit=e=>{
   document.getElementById('billUpi').value=0;
   document.getElementById('billCard').value=0;
   document.getElementById('billNeft').value=0;
+  document.getElementById('billCheque').value=0;
+  if(document.getElementById('billChequeRef')) document.getElementById('billChequeRef').value='';
   document.getElementById('billDenomToggle').checked=false;
   document.getElementById('billDenom').hidden=true;
   denomHTML('billDenoms','bd');
@@ -1514,7 +1603,7 @@ document.getElementById('clearBill').onclick=()=>{
   document.getElementById('billForm').reset();
   quickFilledThisBill=false;
   document.getElementById('billCash').value=0;document.getElementById('billUpi').value=0;
-  document.getElementById('billCard').value=0;document.getElementById('billNeft').value=0;
+  document.getElementById('billCard').value=0;document.getElementById('billNeft').value=0;document.getElementById('billCheque').value=0;if(document.getElementById('billChequeRef'))document.getElementById('billChequeRef').value='';
   document.getElementById('billDenom').hidden=true;denomHTML('billDenoms','bd');setNow(false);checkBill();handleBillNoChange();
 };
 
@@ -1624,6 +1713,24 @@ window.confirmSettleSuspense=()=>{
 
   const chosenClearDate=document.getElementById('settleClearedDate')?.value||dateToday();
   const rem=Math.round((orig - settledNow)*100)/100;
+  const isSameDay = chosenClearDate === s.date;
+
+  function syncQuickSheetRightOnSettle(finalPendingOrSettled){
+    if(!s.qsUid || !db.quickSheets || !db.quickSheets[s.date]) return;
+    const qr=(db.quickSheets[s.date].right||[]).find(r=>r.uid===s.qsUid);
+    if(!qr) return;
+    if(isSameDay){
+      // Same day settlement: retain actual voucher/expense amount (vAmt) in Quick Sheet so cash tally reflects returned change, then lock
+      qr.amount = Math.round(vAmt * 100) / 100;
+    } else {
+      // Later date settlement: keep original amount on original day Quick Sheet, then lock
+      qr.amount = Math.round(orig * 100) / 100;
+    }
+    qr.adminLocked = true;
+    qr.settledNote = `Settled ${chosenClearDate} (Bill ₹${vAmt.toFixed(2)}, Ret ₹${rAmt.toFixed(2)})`;
+  }
+
+  const baseCleanReason = String(s.reason||'').replace(/\s*\[Bill:[^\]]*\]/g,'').replace(/\s*\(Bal change pending\)/g,'').trim();
   if(rem > 0.009){
     db.suspense.push({
       id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+'_c',
@@ -1631,18 +1738,26 @@ window.confirmSettleSuspense=()=>{
       type:s.type,
       person:s.person,
       amount:settledNow,
-      reason:`${s.reason||''} [Bill: ${money(vAmt)}, Ret: ${money(rAmt)}]`.trim(),
+      reason:`${baseCleanReason} [Bill: ${money(vAmt)}, Ret: ${money(rAmt)}]`.trim(),
       cleared:true,
       clearedAt:chosenClearDate
     });
     s.amount=rem;
-    s.reason=`${s.reason||''} (Bal change pending)`.trim();
+    s.reason=`${baseCleanReason} (Bal change pending)`.trim();
+    if(isSameDay && s.qsUid && db.quickSheets && db.quickSheets[s.date]){
+      const qr=(db.quickSheets[s.date].right||[]).find(r=>r.uid===s.qsUid);
+      if(qr){
+        qr.amount = Math.round((vAmt + rem) * 100) / 100;
+        qr.settledNote = `Partial Settled ${chosenClearDate} (Bill ₹${vAmt.toFixed(2)}, Ret ₹${rAmt.toFixed(2)}, Bal ₹${rem.toFixed(2)})`;
+      }
+    }
     saveDB();
     toast(`Settled ${money(settledNow)} on ${chosenClearDate}. ${money(rem)} remains pending!`);
   } else {
     s.cleared=true;
     s.clearedAt=chosenClearDate;
-    s.reason=`${s.reason||''} [Bill: ${money(vAmt)}, Ret: ${money(rAmt)}]`.trim();
+    s.reason=`${baseCleanReason} [Bill: ${money(vAmt)}, Ret: ${money(rAmt)}]`.trim();
+    syncQuickSheetRightOnSettle(vAmt);
     saveDB();
     toast('Suspense settled & cleared on '+chosenClearDate+'!');
   }
@@ -1654,6 +1769,7 @@ window.reopenSuspense=id=>{
   const s=db.suspense.find(x=>x.id===id); if(!s)return;
   s.cleared=false;
   s.clearedAt=null;
+  s.reason=String(s.reason||'').replace(/\s*\[Bill:[^\]]*\]/g,'').replace(/\s*\(Bal change pending\)/g,'').trim();
   saveDB();
   toast('Suspense reopened');
 };
@@ -1824,14 +1940,14 @@ function table(headers,rows){
   return '<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
 }
 
-function renderBills(target,bs,actions=false){
+function renderBills(target,bs,actions=false,showStatus=true){
   const allowEdit=canDo('edit'), allowDel=canDo('delete');
   document.getElementById(target).innerHTML=table(
-    ['Date / Time','Bill No.','Customer / Veh','Bill Amt','Cash','UPI','Card','NEFT','Status',...(actions?['Action']:[])],
+    ['Date / Time','Bill No.','Customer / Veh','Bill Amt','Cash','UPI','Card','NEFT','Cheque',...(showStatus?['Status']:[]),...(actions?['Action']:[])],
     bs.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(b=>{
       const diff=getBillDiff(b);
       let status='<span class="pill">Paid</span>';
-      if(diff < -ROUND_OFF_LIMIT) status=`<span class="pill due">Due ${money(Math.abs(diff))}</span>`;
+      if(b.isDue || diff < -ROUND_OFF_LIMIT) status=`<span class="pill due">Due ${money(Math.abs(diff))}</span>`;
       else if(diff < -0.009) status=`<span class="pill">R-Off ${money(Math.abs(diff))}</span>`;
       else if(diff > 0.009) status=`<span class="pill warn">Extra ${money(diff)}</span>`;
       const addonBadge=b.isAddon ? `<span class="addon-tag">ADD-ON${b.parentBillNo?' • '+esc(b.parentBillNo):''}</span>` : '';
@@ -1844,7 +1960,8 @@ function renderBills(target,bs,actions=false){
         <td>${money(b.upi)}</td>
         <td>${money(b.card)}</td>
         <td>${money(b.neft||0)}</td>
-        <td>${status}</td>
+        <td>${money(b.cheque||0)}${b.chequeRef?`<br><span class="muted" style="font-size:11px">${esc(b.chequeRef)}</span>`:''}</td>
+        ${showStatus?`<td>${status}</td>`:''}
         ${actions?`<td>${allowEdit?`<button class="secondary small" onclick="editBill('${b.id}')">Edit</button> `:''}${allowDel?`<button class="danger small" onclick="deleteBill('${b.id}')">Del</button>`:''}</td>`:''}
       </tr>`;
     })
@@ -1852,7 +1969,7 @@ function renderBills(target,bs,actions=false){
 }
 
 function renderPending(){
-  const dues=db.bills.filter(b=>getBillDiff(b) < -ROUND_OFF_LIMIT);
+  const dues=db.bills.filter(b=>getBillDiff(b) < -ROUND_OFF_LIMIT || (b.isDue && getBillDiff(b) < -0.009));
   const totalDue=sum(dues,b=>Math.abs(getBillDiff(b)));
   document.getElementById('dueCountBadge').textContent=dues.length;
   document.getElementById('mDueTotal').textContent=money(totalDue);
@@ -1862,7 +1979,7 @@ function renderPending(){
   document.getElementById('pendingTable').innerHTML=table(
     ['Date','Bill No.','Customer / Veh','Total Bill','Paid','Balance Due','Settle Via','Action'],
     dues.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(b=>{
-      const paid=Number(b.cash||0)+Number(b.upi||0)+Number(b.card||0)+Number(b.neft||0);
+      const paid=Number(b.cash||0)+Number(b.upi||0)+Number(b.card||0)+Number(b.neft||0)+Number(b.cheque||0);
       const due=Math.abs(getBillDiff(b));
       return `<tr>
         <td>${b.date.replace('T',' ')}</td>
@@ -1875,7 +1992,8 @@ function renderPending(){
           ${allowEdit?`<button class="small" onclick="settleDue('${b.id}','cash')">Cash</button>
           <button class="secondary small" onclick="settleDue('${b.id}','upi')">UPI</button>
           <button class="secondary small" onclick="settleDue('${b.id}','card')">Card</button>
-          <button class="secondary small" onclick="settleDue('${b.id}','neft')">NEFT</button>`:'—'}
+          <button class="secondary small" onclick="settleDue('${b.id}','neft')">NEFT</button>
+          <button class="secondary small" onclick="settleDue('${b.id}','cheque')">Cheque</button>`:'—'}
         </td>
         <td>
           ${allowEdit?`<button class="secondary small" onclick="editBill('${b.id}')">Edit</button> `:''}
@@ -1913,6 +2031,7 @@ window.settleDue=(id,mode)=>{
       upi:mode==='upi'?due:0,
       card:mode==='card'?due:0,
       neft:mode==='neft'?due:0,
+      cheque:mode==='cheque'?due:0,
       difference:0,
       roundOff:0,
       isDue:false,
@@ -1981,28 +2100,84 @@ function renderPayments(target,ps,actions=false){
 window.editBill=id=>{
   if(!canDo('edit')){toast('Current user cannot edit bills','err');return;}
   const b=db.bills.find(x=>x.id===id);if(!b)return;
-  const dt=prompt('Bill Date (YYYY-MM-DD)',getDate(b.date));if(dt===null)return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt.trim())){toast('Use YYYY-MM-DD date format','err');return;}
-  const no=prompt('Bill number',b.no);if(no===null)return;
-  const cust=prompt('Customer / Vehicle',b.cust||'');if(cust===null)return;
-  const total=prompt('Bill amount',b.total);if(total===null)return;
-  const cash=prompt('Cash amount',b.cash);if(cash===null)return;
-  const upi=prompt('UPI amount',b.upi||0);if(upi===null)return;
-  const card=prompt('Card amount',b.card||0);if(card===null)return;
-  const neft=prompt('NEFT amount',b.neft||0);if(neft===null)return;
-  const nums=[total,cash,upi,card,neft].map(Number);
+  document.getElementById('editBillId').value=b.id;
+  document.getElementById('editBillModalSub').textContent=`Bill #${b.no} • ${getDate(b.date)}`;
+  document.getElementById('ebDate').value=getDate(b.date)||dateToday();
+  document.getElementById('ebTime').value=(b.date||'').includes('T')?b.date.split('T')[1].slice(0,5):localTimeNow();
+  document.getElementById('ebNo').value=b.no||'';
+  document.getElementById('ebCust').value=b.cust||'';
+  document.getElementById('ebTotal').value=Number(b.total||0);
+  document.getElementById('ebCash').value=Number(b.cash||0);
+  document.getElementById('ebUpi').value=Number(b.upi||0);
+  document.getElementById('ebCard').value=Number(b.card||0);
+  document.getElementById('ebNeft').value=Number(b.neft||0);
+  document.getElementById('ebCheque').value=Number(b.cheque||0);
+  document.getElementById('ebChequeRef').value=b.chequeRef||'';
+  recalcEditBillModal();
+  document.getElementById('editBillModal').classList.add('open');
+  document.getElementById('ebNo').focus();
+};
+
+window.closeEditBillModal=()=>{
+  document.getElementById('editBillModal')?.classList.remove('open');
+};
+
+window.recalcEditBillModal=()=>{
+  const tot=Math.max(0,Number(document.getElementById('ebTotal')?.value||0));
+  const paid=Math.max(0,Number(document.getElementById('ebCash')?.value||0))
+    +Math.max(0,Number(document.getElementById('ebUpi')?.value||0))
+    +Math.max(0,Number(document.getElementById('ebCard')?.value||0))
+    +Math.max(0,Number(document.getElementById('ebNeft')?.value||0))
+    +Math.max(0,Number(document.getElementById('ebCheque')?.value||0));
+  const diff=Math.round((paid-tot)*100)/100;
+  const box=document.getElementById('ebStatusPreview');
+  if(!box) return;
+  if(diff < -ROUND_OFF_LIMIT){
+    box.className='notice warning';
+    box.textContent=`Bill: ${money(tot)} • Paid: ${money(paid)} • Pending Due: ${money(Math.abs(diff))}`;
+  } else if(diff > 0.009){
+    box.className='notice warning';
+    box.textContent=`Bill: ${money(tot)} • Paid: ${money(paid)} • Extra: ${money(diff)}`;
+  } else {
+    box.className='notice positive';
+    box.textContent=`Bill: ${money(tot)} • Paid: ${money(paid)} • Settled / Diff: ${money(diff)}`;
+  }
+};
+
+window.saveEditBillModal=()=>{
+  if(!canDo('edit')){toast('Current user cannot edit bills','err');return;}
+  const id=document.getElementById('editBillId')?.value;
+  const b=db.bills.find(x=>x.id===id);if(!b)return;
+  const dt=(document.getElementById('ebDate')?.value||'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)){toast('Use YYYY-MM-DD date format','err');return;}
+  const tm=(document.getElementById('ebTime')?.value||localTimeNow()).trim();
+  const no=stripEmojiAndAltGarbage(document.getElementById('ebNo')?.value||'').trim();
+  if(!no){toast('Enter valid Bill No.','err');return;}
+  const cust=(document.getElementById('ebCust')?.value||'').trim();
+  const nums=[
+    Number(document.getElementById('ebTotal')?.value||0),
+    Number(document.getElementById('ebCash')?.value||0),
+    Number(document.getElementById('ebUpi')?.value||0),
+    Number(document.getElementById('ebCard')?.value||0),
+    Number(document.getElementById('ebNeft')?.value||0),
+    Number(document.getElementById('ebCheque')?.value||0)
+  ];
   if(nums.some(n=>!Number.isFinite(n)||n<0)){toast('Invalid amounts','err');return;}
+  const chqRef=(document.getElementById('ebChequeRef')?.value||'').trim();
   const oldDate=getDate(b.date);
   const oldNo=b.no;
-  const timePart=(b.date||'').includes('T')?b.date.split('T')[1]:localTimeNow();
-  b.date=`${dt.trim()}T${timePart}`;
-  b.no=no.trim();b.cust=cust.trim();b.total=nums[0];b.cash=nums[1];b.upi=nums[2];b.card=nums[3];b.neft=nums[4];
-  b.difference=Math.round((b.cash+b.upi+b.card+b.neft-b.total)*100)/100;
+  b.date=`${dt}T${tm.length===5?tm+':00':tm}`;
+  b.no=no; b.cust=cust;
+  b.total=nums[0]; b.cash=nums[1]; b.upi=nums[2]; b.card=nums[3]; b.neft=nums[4]; b.cheque=nums[5];
+  b.chequeRef=chqRef;
+  b.difference=Math.round((b.cash+b.upi+b.card+b.neft+b.cheque-b.total)*100)/100;
   b.isDue=b.difference < -ROUND_OFF_LIMIT;
   b.adminLocked=true;
   lockMatchingQuickSheetRows(oldDate, oldNo, b.qsUid);
-  lockMatchingQuickSheetRows(dt.trim(), b.no, b.qsUid);
-  saveDB();toast('Bill updated & locked from Quick Sheet overwrite');
+  lockMatchingQuickSheetRows(dt, b.no, b.qsUid);
+  closeEditBillModal();
+  saveDB();
+  toast('Bill updated & locked from Quick Sheet overwrite');
 };
 window.deleteBill=id=>{
   if(!canDo('delete')){toast('Current user cannot delete bills','err');return;}
@@ -2026,11 +2201,12 @@ function renderDashboard(){
   document.getElementById('mUpi').textContent=money(c.upi);
   document.getElementById('mCard').textContent=money(c.card);
   document.getElementById('mNeft').textContent=money(c.neft);
+  if(document.getElementById('mCheque')) document.getElementById('mCheque').textContent=money(c.cheque);
   document.getElementById('mActualOpening').textContent=money(c.actOpen);
   document.getElementById('mOpening').textContent=money(c.realBook);
   document.getElementById('mSuspOut').textContent=money(c.suspOutTotal);
   document.getElementById('mSuspIn').textContent=money(c.suspInTotal);
-  renderBills('recentBills',c.bs,true);
+  renderBills('recentBills',c.bs,true,false);
 }
 
 // Users, Theme & Permissions Controls
@@ -2231,6 +2407,7 @@ function renderAll(){
   if(document.getElementById('tally').classList.contains('active'))loadTally();
   if(document.getElementById('sheet')?.classList.contains('active') && typeof renderQuickSheet==='function')renderQuickSheet();
   if(document.getElementById('reports').classList.contains('active'))runReport();
+  if(document.getElementById('search')?.classList.contains('active'))runGlobalSearch();
 }
 
 // Reports
@@ -2244,6 +2421,7 @@ function runReport(){
   if(mode==='UPI') bs=bs.filter(b=>Number(b.upi||0)>0);
   if(mode==='CARD') bs=bs.filter(b=>Number(b.card||0)>0);
   if(mode==='NEFT') bs=bs.filter(b=>Number(b.neft||0)>0);
+  if(mode==='CHEQUE') bs=bs.filter(b=>Number(b.cheque||0)>0);
 
   const ps=db.payments.filter(p=>getDate(p.date)>=from&&getDate(p.date)<=to);
   const ss=db.suspense.filter(s=>s.date>=from&&s.date<=to);
@@ -2253,6 +2431,7 @@ function runReport(){
   const upi=sum(bs,b=>Number(b.upi||0));
   const card=sum(bs,b=>Number(b.card||0));
   const neft=sum(bs,b=>Number(b.neft||0));
+const cheque=sum(bs,b=>Number(b.cheque||0));
 
   document.getElementById('reportSummary').innerHTML=`
     <div class="grid">
@@ -2260,7 +2439,7 @@ function runReport(){
       <div class="card third"><div class="muted">Total Billed</div><div class="metric">${money(totalBill)}</div></div>
       <div class="card third"><div class="muted">Payments Out</div><div class="metric">${money(sum(ps,p=>Number(p.amount||0)))}</div></div>
     </div>
-    <p style="margin-top:12px"><b>Cash:</b> ${money(cash)} &nbsp;|&nbsp; <b>UPI:</b> ${money(upi)} &nbsp;|&nbsp; <b>Card:</b> ${money(card)} &nbsp;|&nbsp; <b>NEFT:</b> ${money(neft)}</p>`;
+    <p style="margin-top:12px"><b>Cash:</b> ${money(cash)} &nbsp;|&nbsp; <b>UPI:</b> ${money(upi)} &nbsp;|&nbsp; <b>Card:</b> ${money(card)} &nbsp;|&nbsp; <b>NEFT:</b> ${money(neft)} &nbsp;|&nbsp; <b>Cheque:</b> ${money(cheque)}</p>`;
 
   renderBills('reportBills',bs,true);
   renderPayments('reportPayments',ps,true);
@@ -2492,7 +2671,7 @@ window.exportStatementExcel=(targetDate)=>{
 
   const s2Rows=[
     {kind:'title',cells:['BILLS DETAILS ('+d+')']},
-    {kind:'header',cells:['Date/Time','Bill No','Customer/Vehicle','Total','Cash','UPI','Card','NEFT']}
+    {kind:'header',cells:['Date/Time','Bill No','Customer/Vehicle','Total','Cash','UPI','Card','NEFT','Cheque','Cheque Ref']}
   ];
   if(c.bs.length){
     c.bs.forEach(b=>s2Rows.push({kind:'data',cells:[
@@ -2501,7 +2680,9 @@ window.exportStatementExcel=(targetDate)=>{
       Number(Number(b.cash||0).toFixed(2)),
       Number(Number(b.upi||0).toFixed(2)),
       Number(Number(b.card||0).toFixed(2)),
-      Number(Number(b.neft||0).toFixed(2))
+      Number(Number(b.neft||0).toFixed(2)),
+      Number(Number(b.cheque||0).toFixed(2)),
+      b.chequeRef||''
     ]}));
     s2Rows.push({kind:'summary',cells:[
       'TOTAL BILLS ('+c.bs.length+')','','',
@@ -2509,10 +2690,12 @@ window.exportStatementExcel=(targetDate)=>{
       Number(c.cash.toFixed(2)),
       Number(c.upi.toFixed(2)),
       Number(c.card.toFixed(2)),
-      Number(c.neft.toFixed(2))
+      Number(c.neft.toFixed(2)),
+      Number(c.cheque.toFixed(2)),
+      ''
     ]});
   } else {
-    s2Rows.push({kind:'data',cells:['No bills','','',0,0,0,0,0]});
+    s2Rows.push({kind:'data',cells:['No bills','','',0,0,0,0,0,0,'']});
   }
   s2Rows.push({kind:'blank',cells:[]});
   s2Rows.push({kind:'title',cells:['PAYMENT DETAILS ('+d+')']});
@@ -2530,7 +2713,7 @@ window.exportStatementExcel=(targetDate)=>{
 
   const blob=buildXlsxBlob([
     {name:'Detail Statement',maxCols:5,colWidths:[16,28,16,24,18],rows:s1Rows},
-    {name:'Bills & Payments',maxCols:8,colWidths:[18,14,24,14,14,14,14,14],rows:s2Rows}
+    {name:'Bills & Payments',maxCols:10,colWidths:[18,14,24,14,14,14,14,14,14,18],rows:s2Rows}
   ]);
   const a=document.createElement('a');
   const url=URL.createObjectURL(blob);
@@ -2551,97 +2734,117 @@ window.shareWhatsAppSummary=()=>{
   const actual=closing?closing.actual:(denomTotal(readDenoms('cd'))+val('cutNotesAmt'));
   const text=`*📊 Daily Statement (${d}) - Mandovi Motors*\n`+
     `• Bills: ${c.bs.length} | Sales: ${money(c.sales)}\n`+
-    `• Cash: ${money(c.cash)} | UPI: ${money(c.upi)} | Card: ${money(c.card)} | NEFT: ${money(c.neft)}\n`+
+    `• Cash: ${money(c.cash)} | UPI: ${money(c.upi)} | Card: ${money(c.card)} | NEFT: ${money(c.neft)} | Cheque: ${money(c.cheque)}\n`+
     `• Counter Exp: ${money(c.counterExpected)} | Diff: ${money(actual-c.counterExpected)}\n`+
     `• RealBook: ${money(c.realBook)} | Suspense (-): ${money(c.suspOutTotal)} | Not Receipted (+): ${money(c.suspInTotal)}\n`+
     `• Statement Exp: ${money(c.expected)} | Actual: ${money(actual)} | Diff: ${money(actual-c.expected)}`;
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
 };
-
-// Cloud Sync
-function updateSyncBadge(){
-  const badge=document.getElementById('syncBadge');
-  badge.textContent=getCloudUrl()?'☁️ Cloud Connected':'Local Only';
-}
-document.getElementById('cloudUrl').value=getCloudUrl();
-document.getElementById('saveCloudUrl').onclick=()=>{
-  const u=document.getElementById('cloudUrl').value.trim();
-  if(u){
-    localStorage.setItem(URL_KEY,u);
-  } else {
-    localStorage.removeItem(URL_KEY);
-  }
-  document.getElementById('cloudUrl').value=getCloudUrl();
-  updateSyncBadge();
-  if(getCloudUrl()) pushToCloud(false);
-  else toast('Cloud URL cleared');
+// Cloud Sync (Firebase Firestore - Real-Time Sync for bnrroadcash)
+const firebaseConfig = {
+  apiKey: "AIzaSyB9UgPaPGmz21t9tHsGdu4jfvshKmI6kUc",
+ authDomain: "bnrroadcash.firebaseapp.com",
+  projectId: "bnrroadcash",
+  storageBucket: "bnrroadcash.firebasestorage.app",
+  messagingSenderId: "507033596641",
+  appId: "1:507033596641:web:c5c6db932d2f9d43bcfda0"
 };
 
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+const firestoreDb = firebase.firestore();
+const cloudDocRef = firestoreDb.collection('cashCounterBranches').doc('mandovi_siddarth_nagar');
+
+function updateSyncBadge(){
+  const badge=document.getElementById('syncBadge');
+  if(badge) badge.textContent='⚡ Firebase Live Sync';
+}
+
+const cloudUrlInp = document.getElementById('cloudUrl');
+if(cloudUrlInp) cloudUrlInp.value = 'Firebase Connected (Project: bnrroadcash)';
+const saveCloudBtn = document.getElementById('saveCloudUrl');
+if(saveCloudBtn) saveCloudBtn.onclick = () => pushToCloud(false);
+
 async function pushToCloud(silent=false){
-  const url=getCloudUrl();
-  if(!url){if(!silent)toast('Set Google Script URL first','err');return;}
-  if(!silent)toast('Syncing to Google Sheets...');
-  try{
-    await fetch(url,{
-      method:'POST',
-      mode:'no-cors',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({action:'saveAll',data:db})
-    });
-    if(!silent)toast('☁️ Sent to Google Sheets!');
-  }catch(e){
-    if(!silent)toast('Cloud sync failed. Check internet/URL','err');
+  if(!silent) toast('Saving to Firebase...');
+  try {
+    const cleanPayload = JSON.parse(JSON.stringify(db));
+    await cloudDocRef.set({
+      data: cleanPayload,
+      updatedAt: Date.now()
+    }, { merge: true });
+    if(!silent) toast('⚡ Saved to Firebase!');
+  } catch(e) {
+    console.error(e);
+    if(!silent) toast('Firebase sync failed. Check internet/rules', 'err');
   }
 }
 
 async function pullFromCloud(silent=false){
-  const url=getCloudUrl();
-  if(!url){if(!silent)toast('Set Google Script URL first','err');return;}
-  if(!silent)toast('Loading from Google Sheets...');
-  try{
-    const res=await fetch(url+'?action=loadAll&_t='+Date.now(),{cache:'no-store'});
-    const json=await res.json();
-    if(json.status==='ok' && json.data){
-      const hasCloudData =
-        (Array.isArray(json.data.bills) && json.data.bills.length > 0) ||
-        (Array.isArray(json.data.payments) && json.data.payments.length > 0) ||
-        (Array.isArray(json.data.suspense) && json.data.suspense.length > 0) ||
-        Object.keys(json.data.closings || {}).length > 0 ||
-        Object.keys(json.data.openings || {}).length > 0 ||
-        Object.keys(json.data.actualOpenings || {}).length > 0;
-
-      if(!hasCloudData && silent){
-        return;
-      }
-
-      if(silent && isUserEditingDenoms()){
-        return;
-      }
-      const localSavedAt = Number(db.lastLocalSaveAt || 0);
-      const cloudSavedAt = Number(json.data.lastLocalSaveAt || 0);
-      if(silent && localSavedAt > 0 && (!cloudSavedAt || cloudSavedAt < localSavedAt)){
-        return;
-      }
-      const keepUsers=db.users;
-      const keepActiveId=db.activeUserId;
-      const keepQuickSheets=db.quickSheets || {};
-      const mergedQuickSheets=Object.assign({}, keepQuickSheets, json.data.quickSheets || {});
-      db=Object.assign({bills:[],payments:[],suspense:[],actualOpenings:{},openings:{},cashToCard:{},closings:{},counterLabel:db.counterLabel,theme:db.theme,adminUnlockPin:db.adminUnlockPin||'1234',allowQsBackDateEdit:Boolean(db.allowQsBackDateEdit),lastLocalSaveAt:localSavedAt,quickSheets:mergedQuickSheets,users:keepUsers,activeUserId:keepActiveId},json.data);
-      db.quickSheets=Object.assign({}, keepQuickSheets, json.data.quickSheets || {});
-      if(!Array.isArray(db.users) || !db.users.length) db.users=keepUsers;
-      if(!db.activeUserId) db.activeUserId=keepActiveId;
-      localStorage.setItem(KEY,JSON.stringify(db));
-      renderAll();
-      if(typeof renderQuickSheet==='function') renderQuickSheet();
-      checkBill();
-      if(!silent)toast('☁️ Data loaded from Google Sheets!');
-    }else{
-      if(!silent)toast('No cloud data found','err');
+  if(!silent) toast('Loading from Firebase...');
+  try {
+    const snap = await cloudDocRef.get();
+    if(snap.exists && snap.data().data){
+      applyCloudSnapshot(snap.data().data, silent);
+      if(!silent) toast('⚡ Data loaded from Firebase!');
+    } else {
+      if(!silent) toast('No data in Firebase yet. Pushing local data...', 'warn');
+      await pushToCloud(true);
     }
-  }catch(e){
-    if(!silent)toast('Failed to load from cloud','err');
+  } catch(e) {
+    console.error(e);
+    if(!silent) toast('Failed to load from Firebase', 'err');
   }
 }
+
+function applyCloudSnapshot(cloudData, silent=true){
+  const hasCloudData =
+    (Array.isArray(cloudData.bills) && cloudData.bills.length > 0) ||
+    (Array.isArray(cloudData.payments) && cloudData.payments.length > 0) ||
+    (Array.isArray(cloudData.suspense) && cloudData.suspense.length > 0) ||
+    Object.keys(cloudData.closings || {}).length > 0 ||
+    Object.keys(cloudData.openings || {}).length > 0 ||
+    Object.keys(cloudData.actualOpenings || {}).length > 0 ||
+    Object.keys(cloudData.quickSheets || {}).length > 0;
+
+  if(!hasCloudData && silent) return;
+  if(silent && isUserEditingDenoms()) return;
+
+  const localSavedAt = Number(db.lastLocalSaveAt || 0);
+  const cloudSavedAt = Number(cloudData.lastLocalSaveAt || 0);
+  if(silent && localSavedAt > 0 && (!cloudSavedAt || cloudSavedAt <= localSavedAt)) return;
+
+  const keepUsers = db.users;
+  const keepActiveId = db.activeUserId;
+  const keepQuickSheets = db.quickSheets || {};
+  const mergedQuickSheets = Object.assign({}, keepQuickSheets, cloudData.quickSheets || {});
+
+  db = Object.assign({
+    bills:[], payments:[], suspense:[], actualOpenings:{}, openings:{},
+    cashToCard:{}, closings:{}, counterLabel:db.counterLabel, theme:db.theme,
+    adminUnlockPin:db.adminUnlockPin||'1234', allowQsBackDateEdit:Boolean(db.allowQsBackDateEdit),
+    lastLocalSaveAt:cloudSavedAt, quickSheets:mergedQuickSheets, users:keepUsers, activeUserId:keepActiveId
+  }, cloudData);
+
+  db.quickSheets = mergedQuickSheets;
+  if(!Array.isArray(db.users) || !db.users.length) db.users = keepUsers;
+  if(!db.activeUserId) db.activeUserId = keepActiveId;
+
+  localStorage.setItem(KEY, JSON.stringify(db));
+  renderAll();
+  if(typeof renderQuickSheet === 'function') renderQuickSheet();
+  checkBill();
+}
+
+// Real-Time Live Listener (Instant updates across devices without refresh)
+cloudDocRef.onSnapshot((snap) => {
+  if(snap.exists && snap.data().data){
+    applyCloudSnapshot(snap.data().data, true);
+  }
+}, (err) => {
+  console.warn('Firebase listener error:', err);
+});
 
 const LOGO_KEY='cashCounterCustomLogoV4';
 const DEFAULT_RUPEE_SVG="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c5c'/%3E%3Crect x='10' y='14' width='22' height='36' rx='4' fill='%23087f8c'/%3E%3Crect x='14' y='20' width='14' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='14' y='28' width='14' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='14' y='36' width='10' height='4' rx='2' fill='%23ffffff'/%3E%3Ccircle cx='42' cy='34' r='14' fill='%23e36414'/%3E%3Ctext x='42' y='40' font-family='sans-serif' font-size='18' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3E%E2%82%B9%3C/text%3E%3Cpath d='M33 34l6 6 14-14' stroke='%2338bdf8' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
@@ -2667,11 +2870,40 @@ if(logoInp){
   logoInp.onchange=e=>{
     const file=e.target.files[0];
     if(!file) return;
+    if(file.type === 'image/svg+xml'){
+      const reader=new FileReader();
+      reader.onload=ev=>{
+        localStorage.setItem(LOGO_KEY,ev.target.result);
+        applyAppLogo();
+        toast('Custom SVG logo applied to Header & Chrome Tab!');
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
     const reader=new FileReader();
     reader.onload=ev=>{
-      localStorage.setItem(LOGO_KEY,ev.target.result);
-      applyAppLogo();
-      toast('Custom logo applied to Header & Chrome Tab!');
+      const img=new Image();
+      img.onload=()=>{
+        const canvas=document.createElement('canvas');
+        canvas.width=128; canvas.height=128;
+        const ctx=canvas.getContext('2d');
+        ctx.clearRect(0,0,128,128);
+        const scale=Math.min(128/img.width, 128/img.height);
+        const w=Math.max(1, Math.round(img.width*scale));
+        const h=Math.max(1, Math.round(img.height*scale));
+        const x=Math.round((128-w)/2);
+        const y=Math.round((128-h)/2);
+        ctx.drawImage(img,x,y,w,h);
+        const outDataUrl=canvas.toDataURL('image/png');
+        try{
+          localStorage.setItem(LOGO_KEY,outDataUrl);
+          applyAppLogo();
+          toast('Custom logo resized & applied to Header & Chrome Tab!');
+        }catch(err){
+          toast('Storage full — could not save logo','err');
+        }
+      };
+      img.src=ev.target.result;
     };
     reader.readAsDataURL(file);
   };
@@ -2700,6 +2932,10 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(document.getElementById('adminUnlockModal')?.classList.contains('open')){
       closeAdminUnlockModal();
+      return;
+    }
+    if(document.getElementById('editBillModal')?.classList.contains('open')){
+      closeEditBillModal();
       return;
     }
     if(document.getElementById('settleModal').classList.contains('open')){
@@ -2748,7 +2984,7 @@ document.addEventListener('keydown',e=>{
   }
 },true);
 
-// Quick Sheet (Relief Cashier Excel-style View: Same-Day Persistence, Back-Date Read-Only/Toggle, Main-Only Isolation & Excel Export)
+// Quick Sheet (Dual-Layer Auto-Row Sync: Admin Main Entries -> View-Only Quick Sheet Rows; Quick Sheet Entries -> Editable)
 function isQuickSheetDateEditable(d){
   const today = dateToday();
   if(!d || d >= today) return true;
@@ -2766,19 +3002,14 @@ function lockMatchingQuickSheetRows(d, billNo, qsUid){
   });
 }
 
-function ensureQuickSheetState(){
+function ensureQuickSheetStateForDate(d){
   if(!db.quickSheets) db.quickSheets={};
-  const dInp=document.getElementById('qsDate');
-  if(dInp && !dInp.value) dInp.value=dateToday();
-  const d=(dInp && dInp.value) || dateToday();
   if(!db.quickSheets[d]){
     const leftRows=[];
     const rightRows=[];
     while(leftRows.length<15) leftRows.push({uid:'qsl_'+d+'_'+leftRows.length+'_'+Math.random().toString(36).slice(2,5),no:'',amount:0,mode:'CASH',adminLocked:false});
     while(rightRows.length<6) rightRows.push({uid:'qsr_'+d+'_'+rightRows.length+'_'+Math.random().toString(36).slice(2,5),reason:'',amount:0,adminLocked:false});
     db.quickSheets[d]={ob:actualOpening(d),left:leftRows,right:rightRows,denoms:{},cutNotes:0};
-    db.lastLocalSaveAt=Date.now();
-    localStorage.setItem(KEY,JSON.stringify(db));
   }
   const s=db.quickSheets[d];
   if(!Array.isArray(s.left)) s.left=[];
@@ -2789,8 +3020,206 @@ function ensureQuickSheetState(){
     const idx=s.left.length;
     s.left.push({uid:'qsl_'+d+'_'+idx+'_'+Math.random().toString(36).slice(2,6),no:'',amount:0,mode:'CASH',adminLocked:false});
   }
+  while((s.right||[]).length<6){
+    const idx=s.right.length;
+    s.right.push({uid:'qsr_'+d+'_'+idx+'_'+Math.random().toString(36).slice(2,6),reason:'',amount:0,adminLocked:false});
+  }
   (s.left||[]).forEach((r,i)=>{if(!r.uid) r.uid='qsl_'+d+'_'+i+'_'+Math.random().toString(36).slice(2,6);});
   (s.right||[]).forEach((r,i)=>{if(!r.uid) r.uid='qsr_'+d+'_'+i+'_'+Math.random().toString(36).slice(2,6);});
+  return s;
+}
+
+// Synchronize Main (Admin) Bills, Suspense & Payments into Quick Sheet as View-Only Auto-Rows
+function syncMainToQuickSheets(){
+  if(!db.quickSheets) db.quickSheets={};
+  const affectedDates = new Set(Object.keys(db.quickSheets));
+  (db.bills||[]).forEach(b=>{ const dt=getDate(b.date); if(dt) affectedDates.add(dt); });
+  (db.suspense||[]).forEach(s=>{ const dt=getDate(s.date); if(dt) affectedDates.add(dt); });
+  (db.payments||[]).forEach(p=>{ const dt=getDate(p.date); if(dt) affectedDates.add(dt); });
+
+  affectedDates.forEach(d=>{
+    const s = ensureQuickSheetStateForDate(d);
+
+    // --- LEFT SIDE: Admin Bills -> View-Only Quick Sheet Bill Rows ---
+    const desiredLeft = [];
+    (db.bills||[]).forEach(b=>{
+      if(getDate(b.date) !== d) return;
+      if(b.fromQuickSheet) return; // Entered directly in Quick Sheet (stays editable unless adminLocked)
+      const labelNo = b.cust ? `${b.no} (${b.cust})` : b.no;
+      const modes = [
+        {mode:'CASH', amt:Number(b.cash||0)},
+        {mode:'UPI', amt:Number(b.upi||0)},
+        {mode:'CARD', amt:Number(b.card||0)},
+        {mode:'NEFT', amt:Number(b.neft||0)},
+        {mode:'CHEQUE', amt:Number(b.cheque||0)}
+      ].filter(m => m.amt > 0.009);
+
+      const diff = getBillDiff(b);
+      if(b.isDue || diff < -ROUND_OFF_LIMIT){
+        modes.forEach((m, idx)=>{
+          desiredLeft.push({
+            adminRefId: `${b.id}_${m.mode}_${idx}`,
+            no: labelNo,
+            amount: Math.round(m.amt*100)/100,
+            mode: m.mode,
+            adminLocked: true,
+            fromAdmin: true
+          });
+        });
+        const dueAmt = Math.abs(diff) > 0.009 ? Math.abs(diff) : Number(b.total||0);
+        if(dueAmt > 0.009){
+          desiredLeft.push({
+            adminRefId: `${b.id}_PENDING`,
+            no: labelNo,
+            amount: Math.round(dueAmt*100)/100,
+            mode: 'PENDING',
+            adminLocked: true,
+            fromAdmin: true
+          });
+        }
+      } else if(modes.length > 0){
+        modes.forEach((m, idx)=>{
+          desiredLeft.push({
+            adminRefId: `${b.id}_${m.mode}_${idx}`,
+            no: labelNo,
+            amount: Math.round(m.amt*100)/100,
+            mode: m.mode,
+            adminLocked: true,
+            fromAdmin: true
+          });
+        });
+      } else if(Number(b.total||0) > 0){
+        desiredLeft.push({
+          adminRefId: `${b.id}_TOTAL`,
+          no: labelNo,
+          amount: Math.round(Number(b.total||0)*100)/100,
+          mode: 'CASH',
+          adminLocked: true,
+          fromAdmin: true
+        });
+      }
+    });
+
+    const desiredLeftMap = new Map(desiredLeft.map(x => [x.adminRefId, x]));
+    // Remove deleted Admin rows; update existing Admin rows
+    s.left = s.left.filter(r => {
+      if(!r.fromAdmin) return true;
+      return desiredLeftMap.has(r.adminRefId);
+    });
+    const existingLeftAdminIds = new Set();
+    s.left.forEach(r => {
+      if(r.fromAdmin && desiredLeftMap.has(r.adminRefId)){
+        const upd = desiredLeftMap.get(r.adminRefId);
+        r.no = upd.no;
+        r.amount = upd.amount;
+        r.mode = upd.mode;
+        r.adminLocked = true;
+        existingLeftAdminIds.add(r.adminRefId);
+      }
+    });
+    // Place new Admin rows into first empty non-admin slot, or auto-append new row
+    desiredLeft.forEach(item => {
+      if(existingLeftAdminIds.has(item.adminRefId)) return;
+      const emptyIdx = s.left.findIndex(r => !r.fromAdmin && !r.adminLocked && !String(r.no||'').trim() && Number(r.amount||0)===0);
+      const newObj = {
+        uid: 'qsl_adm_' + item.adminRefId,
+        adminRefId: item.adminRefId,
+        no: item.no,
+        amount: item.amount,
+        mode: item.mode,
+        adminLocked: true,
+        fromAdmin: true
+      };
+      if(emptyIdx !== -1) s.left[emptyIdx] = newObj;
+      else s.left.push(newObj);
+    });
+    while(s.left.length < 15){
+      s.left.push({uid:'qsl_'+d+'_'+s.left.length+'_'+Math.random().toString(36).slice(2,5),no:'',amount:0,mode:'CASH',adminLocked:false});
+    }
+
+    // --- RIGHT SIDE: Admin Suspense & Payments -> View-Only Quick Sheet Payment/Suspense Rows ---
+    const desiredRight = [];
+    (db.suspense||[]).forEach(sp=>{
+      if(getDate(sp.date) !== d) return;
+      if(sp.fromQuickSheet) return;
+      if(sp.type === 'in') return; // Only cash out / suspense (-) goes to Paid/Suspense side
+      const label = sp.reason ? `${sp.person} (${sp.reason})` : sp.person;
+      const clearedSameDay = sp.cleared && getDate(sp.clearedAt||sp.date) === d;
+      let displayAmt = Number(sp.amount||0);
+      let settledNote = '';
+      if(sp.cleared){
+        const billMatch = String(sp.reason||'').match(/\[Bill:\s*₹?([0-9,.]+)/i);
+        const vParsed = billMatch ? Number(billMatch[1].replace(/,/g,'')) : displayAmt;
+        if(clearedSameDay) displayAmt = vParsed;
+        settledNote = `Settled ${sp.clearedAt||d}`;
+      }
+      desiredRight.push({
+        adminRefId: `susp_${sp.id}`,
+        reason: label,
+        amount: Math.round(displayAmt*100)/100,
+        adminLocked: true,
+        fromAdmin: true,
+        settledNote
+      });
+    });
+
+    (db.payments||[]).forEach(py=>{
+      if(getDate(py.date) !== d) return;
+      if(py.type === 'withdrawal') return;
+      if(py.ref === 'SUSP-SETTLE') return; // Already represented by the settled suspense row
+      const label = py.ref ? `${py.desc} [${py.ref}]` : (py.desc || py.type);
+      desiredRight.push({
+        adminRefId: `pay_${py.id}`,
+        reason: label,
+        amount: Math.round(Number(py.amount||0)*100)/100,
+        adminLocked: true,
+        fromAdmin: true,
+        settledNote: ''
+      });
+    });
+
+    const desiredRightMap = new Map(desiredRight.map(x => [x.adminRefId, x]));
+    s.right = s.right.filter(r => {
+      if(!r.fromAdmin) return true;
+      return desiredRightMap.has(r.adminRefId);
+    });
+    const existingRightAdminIds = new Set();
+    s.right.forEach(r => {
+      if(r.fromAdmin && desiredRightMap.has(r.adminRefId)){
+        const upd = desiredRightMap.get(r.adminRefId);
+        r.reason = upd.reason;
+        r.amount = upd.amount;
+        r.adminLocked = true;
+        if(upd.settledNote) r.settledNote = upd.settledNote;
+        existingRightAdminIds.add(r.adminRefId);
+      }
+    });
+    desiredRight.forEach(item => {
+      if(existingRightAdminIds.has(item.adminRefId)) return;
+      const emptyIdx = s.right.findIndex(r => !r.fromAdmin && !r.adminLocked && !String(r.reason||'').trim() && Number(r.amount||0)===0);
+      const newObj = {
+        uid: 'qsr_adm_' + item.adminRefId,
+        adminRefId: item.adminRefId,
+        reason: item.reason,
+        amount: item.amount,
+        adminLocked: true,
+        fromAdmin: true,
+        settledNote: item.settledNote || ''
+      };
+      if(emptyIdx !== -1) s.right[emptyIdx] = newObj;
+      else s.right.push(newObj);
+    });
+    while(s.right.length < 6){
+      s.right.push({uid:'qsr_'+d+'_'+s.right.length+'_'+Math.random().toString(36).slice(2,5),reason:'',amount:0,adminLocked:false});
+    }
+  });
+}
+
+function ensureQuickSheetState(){
+  const dInp=document.getElementById('qsDate');
+  if(dInp && !dInp.value) dInp.value=dateToday();
+  const d=(dInp && dInp.value) || dateToday();
+  const s=ensureQuickSheetStateForDate(d);
   return {d, sheet:s};
 }
 
@@ -2800,10 +3229,10 @@ function rebuildQuickSheetMergedBillsForDate(d){
   if(!isQuickSheetDateEditable(d)) return;
   const rows = sheet.left || [];
 
-  // 1. Sync PENDING mode rows individually to Pending Dues (unless adminLocked)
+  // 1. Sync PENDING mode rows individually to Pending Dues (unless fromAdmin or adminLocked)
   const activePendingUids = new Set();
   rows.forEach(r => {
-    if(r.adminLocked) return;
+    if(r.fromAdmin || r.adminLocked) return;
     const no = stripEmojiAndAltGarbage(r.no || '').trim();
     const amt = Math.max(0, Number(r.amount || 0));
     const mode = String(r.mode || 'CASH').toUpperCase();
@@ -2822,6 +3251,7 @@ function rebuildQuickSheetMergedBillsForDate(d){
         upi: 0,
         card: 0,
         neft: 0,
+        cheque: 0,
         difference: -amt,
         roundOff: 0,
         isDue: true
@@ -2842,17 +3272,17 @@ function rebuildQuickSheetMergedBillsForDate(d){
     return true;
   });
 
-  // 2. Group non-locked, non-PENDING rows by normalized Bill No on date `d` (Same-Day Same-Bill Merging)
+  // 2. Group direct Quick Sheet non-locked, non-PENDING rows by normalized Bill No on date `d`
   const grouped = new Map();
   rows.forEach(r => {
-    if(r.adminLocked) return;
+    if(r.fromAdmin || r.adminLocked) return;
     const no = stripEmojiAndAltGarbage(r.no || '').trim();
     const amt = Math.max(0, Number(r.amount || 0));
     const mode = String(r.mode || 'CASH').toUpperCase();
     if(!no || amt <= 0 || mode === 'PENDING') return;
     const key = no.toUpperCase();
     if(!grouped.has(key)){
-      grouped.set(key, { no, cash: 0, upi: 0, card: 0, neft: 0, uids: [] });
+      grouped.set(key, { no, cash: 0, upi: 0, card: 0, neft: 0, cheque: 0, uids: [] });
     }
     const g = grouped.get(key);
     g.no = no;
@@ -2861,23 +3291,24 @@ function rebuildQuickSheetMergedBillsForDate(d){
     else if(mode === 'UPI') g.upi += amt;
     else if(mode === 'CARD') g.card += amt;
     else if(mode === 'NEFT') g.neft += amt;
+    else if(mode === 'CHEQUE') g.cheque += amt;
   });
 
   // Remove old auto-generated QS merged bills on date `d` that are NOT adminLocked and no longer present
   db.bills = db.bills.filter(b => {
-    if(b.fromQuickSheet && getDate(b.date) === d && !b.adminLocked){
+    if(b.fromQuickSheet && !String(b.id||'').startsWith('qs_pend_') && getDate(b.date) === d && !b.adminLocked){
       const k = String(b.no || '').trim().toUpperCase();
       return grouped.has(k);
     }
     return true;
   });
 
-  // Upsert merged bills into Main Bills (skipping any bill locked by Admin)
+  // Upsert merged bills into Main Bills (skipping any bill locked by Admin or created in Main)
   grouped.forEach((g, key) => {
-    const total = Math.round((g.cash + g.upi + g.card + g.neft) * 100) / 100;
-    const existingIdx = db.bills.findIndex(b => getDate(b.date) === d && String(b.no || '').trim().toUpperCase() === key);
+    const total = Math.round((g.cash + g.upi + g.card + g.neft + g.cheque) * 100) / 100;
+    const existingIdx = db.bills.findIndex(b => b.fromQuickSheet && !String(b.id||'').startsWith('qs_pend_') && getDate(b.date) === d && String(b.no || '').trim().toUpperCase() === key);
     if(existingIdx !== -1){
-      if(db.bills[existingIdx].adminLocked) return; // Protected from Quick Sheet overwrite
+      if(db.bills[existingIdx].adminLocked) return;
       db.bills[existingIdx] = {
         ...db.bills[existingIdx],
         fromQuickSheet: true,
@@ -2888,6 +3319,7 @@ function rebuildQuickSheetMergedBillsForDate(d){
         upi: Math.round(g.upi * 100) / 100,
         card: Math.round(g.card * 100) / 100,
         neft: Math.round(g.neft * 100) / 100,
+        cheque: Math.round(g.cheque * 100) / 100,
         difference: 0,
         roundOff: 0,
         isDue: false
@@ -2905,6 +3337,7 @@ function rebuildQuickSheetMergedBillsForDate(d){
         upi: Math.round(g.upi * 100) / 100,
         card: Math.round(g.card * 100) / 100,
         neft: Math.round(g.neft * 100) / 100,
+        cheque: Math.round(g.cheque * 100) / 100,
         difference: 0,
         roundOff: 0,
         isDue: false
@@ -2915,7 +3348,7 @@ function rebuildQuickSheetMergedBillsForDate(d){
 
 function syncQuickSheetRowToMain(d, side, row){
   if(!isQuickSheetDateEditable(d)) return;
-  if(row && row.adminLocked) return;
+  if(!row || row.fromAdmin || row.adminLocked) return;
   if(side==='left'){
     rebuildQuickSheetMergedBillsForDate(d);
   } else if(side==='right'){
@@ -2954,6 +3387,7 @@ function persistQuickSheetSilent(){
 }
 
 window.renderQuickSheet=()=>{
+  syncMainToQuickSheets();
   const {d, sheet}=ensureQuickSheetState();
   const canEditQs = isQuickSheetDateEditable(d);
   const obInp=document.getElementById('qsOb');
@@ -2971,32 +3405,41 @@ window.renderQuickSheet=()=>{
   const rBody=document.getElementById('qsRightBody');
   if(lBody){
     lBody.innerHTML=sheet.left.map((row,i)=>{
-      const rowDisabled = !canEditQs || Boolean(row.adminLocked);
-      return `<tr style="${rowDisabled?'opacity:0.78;background:#f8fafc':''}">
-        <td>${i+1}${row.adminLocked?' 🔒':(!canEditQs && (row.no||row.amount)?' 👁️':'')}</td>
-        <td><input type="text" value="${esc(row.no)}" placeholder="Bill / Veh No" ${rowDisabled?'disabled':''} oninput="updateQsCell('left',${i},'no',this.value)"></td>
-        <td><input type="number" min="0" step="0.01" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${rowDisabled?'disabled':''} oninput="updateQsCell('left',${i},'amount',this.value)"></td>
+      const isViewOnly = !canEditQs || Boolean(row.fromAdmin) || Boolean(row.adminLocked);
+      const badge = row.fromAdmin
+        ? `<span class="pill" style="margin-left:4px;padding:1px 6px;font-size:10.5px" title="Entered in Admin Add Bill (View Only)">🔒 Admin</span>`
+        : (row.adminLocked ? `<span class="pill" style="margin-left:4px;padding:1px 6px;font-size:10.5px">🔒</span>` : (!canEditQs && (row.no||row.amount)?' 👁️':''));
+      return `<tr style="${isViewOnly?'opacity:0.84;background:#f8fafc':''}">
+        <td style="white-space:nowrap">${i+1}${badge}</td>
+        <td><input type="text" value="${esc(row.no)}" placeholder="Bill / Veh No" ${isViewOnly?'disabled':''} oninput="updateQsCell('left',${i},'no',this.value)"></td>
+        <td><input type="number" min="0" step="0.01" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${isViewOnly?'disabled':''} oninput="updateQsCell('left',${i},'amount',this.value)"></td>
         <td>
-          <select ${rowDisabled?'disabled':''} onchange="updateQsCell('left',${i},'mode',this.value)">
+          <select ${isViewOnly?'disabled':''} onchange="updateQsCell('left',${i},'mode',this.value)">
             <option value="CASH" ${row.mode==='CASH'?'selected':''}>Cash</option>
             <option value="UPI" ${row.mode==='UPI'?'selected':''}>UPI</option>
             <option value="CARD" ${row.mode==='CARD'?'selected':''}>Card</option>
             <option value="NEFT" ${row.mode==='NEFT'?'selected':''}>NEFT</option>
+            <option value="CHEQUE" ${row.mode==='CHEQUE'?'selected':''}>Cheque</option>
             <option value="PENDING" ${row.mode==='PENDING'?'selected':''}>Pending</option>
           </select>
         </td>
-        <td>${rowDisabled?'':`<button type="button" class="danger small" onclick="removeQsRow('left',${i})" title="Remove">×</button>`}</td>
+        <td>${isViewOnly?'':`<button type="button" class="danger small" onclick="removeQsRow('left',${i})" title="Remove">×</button>`}</td>
       </tr>`;
     }).join('');
   }
   if(rBody){
     rBody.innerHTML=sheet.right.map((row,i)=>{
-      const rowDisabled = !canEditQs || Boolean(row.adminLocked);
-      return `<tr style="${rowDisabled?'opacity:0.78;background:#f8fafc':''}">
-        <td>${i+1}${row.adminLocked?' 🔒':(!canEditQs && (row.reason||row.amount)?' 👁️':'')}</td>
-        <td><input type="text" value="${esc(row.reason)}" placeholder="To / Reason" ${rowDisabled?'disabled':''} oninput="updateQsCell('right',${i},'reason',this.value)"></td>
-        <td><input type="number" min="0" step="0.01" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${rowDisabled?'disabled':''} oninput="updateQsCell('right',${i},'amount',this.value)"></td>
-        <td>${rowDisabled?'':`<button type="button" class="danger small" onclick="removeQsRow('right',${i})" title="Remove">×</button>`}</td>
+      const isViewOnly = !canEditQs || Boolean(row.fromAdmin) || Boolean(row.adminLocked);
+      const statusPill = row.fromAdmin
+        ? `<span class="pill" style="margin-left:4px;padding:1px 6px;font-size:10.5px" title="${esc(row.settledNote||'Entered in Admin Suspense/Payment (View Only)')}">🔒 Admin</span>`
+        : (row.adminLocked
+          ? `<span class="pill" style="margin-left:4px;padding:1px 6px;font-size:10.5px" title="${esc(row.settledNote||'Locked')}">🔒 Settled</span>`
+          : (!canEditQs && (row.reason||row.amount) ? ' 👁️' : ''));
+      return `<tr style="${isViewOnly?'opacity:0.84;background:#f8fafc':''}">
+        <td style="white-space:nowrap">${i+1}${statusPill}</td>
+        <td><input type="text" value="${esc(row.reason)}" placeholder="To / Reason" ${isViewOnly?'disabled':''} oninput="updateQsCell('right',${i},'reason',this.value)"></td>
+        <td><input type="number" min="0" step="0.01" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${isViewOnly?'disabled':''} oninput="updateQsCell('right',${i},'amount',this.value)"></td>
+        <td>${isViewOnly?'':`<button type="button" class="danger small" onclick="removeQsRow('right',${i})" title="Remove">×</button>`}</td>
       </tr>`;
     }).join('');
   }
@@ -3043,7 +3486,7 @@ window.saveQuickSheetMeta=()=>{
 window.updateQsCell=(side,idx,field,value)=>{
   const {d, sheet}=ensureQuickSheetState();
   if(!isQuickSheetDateEditable(d)) return;
-  if(!sheet[side] || !sheet[side][idx] || sheet[side][idx].adminLocked) return;
+  if(!sheet[side] || !sheet[side][idx] || sheet[side][idx].fromAdmin || sheet[side][idx].adminLocked) return;
   if(field==='amount') sheet[side][idx][field]=Math.max(0,Number(value||0));
   else sheet[side][idx][field]=value;
   syncQuickSheetRowToMain(d, side, sheet[side][idx]);
@@ -3070,7 +3513,7 @@ window.addQuickSheetRightRow=()=>{
 window.removeQsRow=(side,idx)=>{
   const {d, sheet}=ensureQuickSheetState();
   if(!isQuickSheetDateEditable(d)) return;
-  if(!sheet[side] || !sheet[side][idx] || sheet[side][idx].adminLocked) return;
+  if(!sheet[side] || !sheet[side][idx] || sheet[side][idx].fromAdmin || sheet[side][idx].adminLocked) return;
   const removed=sheet[side][idx];
   sheet[side].splice(idx,1);
   if(side==='left'){
@@ -3082,8 +3525,8 @@ window.removeQsRow=(side,idx)=>{
   while(side==='left' && sheet.left.length<15){
     sheet.left.push({uid:'qsl_'+Date.now()+'_'+sheet.left.length,no:'',amount:0,mode:'CASH',adminLocked:false});
   }
-  if(side==='right' && !sheet.right.length){
-    sheet.right.push({uid:'qsr_'+Date.now(),reason:'',amount:0,adminLocked:false});
+  while(side==='right' && sheet.right.length<6){
+    sheet.right.push({uid:'qsr_'+Date.now()+'_'+sheet.right.length,reason:'',amount:0,adminLocked:false});
   }
   persistQuickSheetSilent();
   renderQuickSheet();
@@ -3120,7 +3563,7 @@ function recalcQuickSheetCenter(){
     <div style="font-weight:700;margin-bottom:8px;color:var(--brand-dark)">Cash Summary & Relief Tally ${!canEditQs?'<span class="pill warn">View Only</span>':''}</div>
     <div class="sheet-sum-line"><span>Opening Balance (OB)</span><strong>${money(ob)}</strong></div>
     <div class="sheet-sum-line"><span>Add: Cash Received</span><strong class="positive">+ ${money(cashRec)}</strong></div>
-    <div class="sheet-sum-line"><span>UPI / Card / NEFT (Info)</span><span>${money(otherRec)}</span></div>
+    <div class="sheet-sum-line"><span>UPI / Card / NEFT / Cheque</span><span>${money(otherRec)}</span></div>
     <div class="sheet-sum-line"><span>Pending Bills (Sent to Dues)</span><span class="warning">${money(pendRec)}</span></div>
     <div class="sheet-sum-line"><span>Less: Paid / Suspense</span><strong class="negative">- ${money(paidSusp)}</strong></div>
     <div class="sheet-sum-line" style="margin-top:4px;padding-top:8px;border-top:2px solid var(--brand)">
@@ -3156,6 +3599,7 @@ window.saveQuickSheetClosingTally=()=>{
 };
 
 window.exportQuickSheetExcel=()=>{
+  syncMainToQuickSheets();
   const {d, sheet}=ensureQuickSheetState();
   const ob=Number(sheet.ob||0);
   const cashRec=sum(sheet.left||[],r=>String(r.mode||'CASH').toUpperCase()==='CASH' ? Number(r.amount||0) : 0);
@@ -3205,7 +3649,7 @@ window.exportQuickSheetExcel=()=>{
   const summaryLines=[
     ['Opening Balance (OB)', Number(ob.toFixed(2))],
     ['Add: Cash Received', Number(cashRec.toFixed(2))],
-    ['UPI / Card / NEFT (Info)', Number(otherRec.toFixed(2))],
+    ['UPI / Card / NEFT / Cheque', Number(otherRec.toFixed(2))],
     ['Pending Bills (Sent to Dues)', Number(pendRec.toFixed(2))],
     ['Less: Paid / Suspense', Number(paidSusp.toFixed(2))],
     ['Expected Cash (OB + Cash − Paid)', Number(expectedCash.toFixed(2))],
@@ -3235,6 +3679,112 @@ window.exportQuickSheetExcel=()=>{
   a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
   toast('Quick Sheet Excel (.xlsx) downloaded for '+d);
+};
+
+// Global Search Functions
+window.clearGlobalSearch=()=>{
+  const q=document.getElementById('globalSearchInput');
+  const m=document.getElementById('globalSearchModule');
+  const dt=document.getElementById('globalSearchDate');
+  if(q) q.value='';
+  if(m) m.value='ALL';
+  if(dt) dt.value='';
+  runGlobalSearch();
+  q?.focus();
+};
+
+window.runGlobalSearch=()=>{
+  const wrap=document.getElementById('globalSearchResults');
+  if(!wrap) return;
+  const qRaw=(document.getElementById('globalSearchInput')?.value||'').trim().toLowerCase();
+  const mod=(document.getElementById('globalSearchModule')?.value||'ALL').toUpperCase();
+  const dtFilter=(document.getElementById('globalSearchDate')?.value||'').trim();
+
+  if(!qRaw && !dtFilter && mod==='ALL'){
+    wrap.innerHTML='<div class="empty">Type any Bill No, Name, Vehicle, Cheque Ref, or Amount above to search instantly.</div>';
+    return;
+  }
+
+  const numQuery = Number(qRaw.replace(/,/g,''));
+  const isNumSearch = qRaw!=='' && Number.isFinite(numQuery) && !isNaN(numQuery);
+
+  function matchAmount(valAmt){
+    if(!isNumSearch) return false;
+    return Math.abs(Number(valAmt||0) - numQuery) < 0.01 || String(valAmt||'').includes(qRaw);
+  }
+
+  let html = '';
+  let totalHits = 0;
+
+  // 1. Bills & Pending Dues
+  if(mod==='ALL' || mod==='BILLS' || mod==='DUES'){
+    const matchedBills = (db.bills||[]).filter(b=>{
+      if(dtFilter && getDate(b.date)!==dtFilter) return false;
+      const diff = getBillDiff(b);
+      const isPending = b.isDue || diff < -ROUND_OFF_LIMIT;
+      if(mod==='DUES' && !isPending) return false;
+      if(!qRaw) return true;
+      const textHit = [b.no, b.cust, b.chequeRef, b.parentBillNo, getDate(b.date)]
+        .some(x => String(x||'').toLowerCase().includes(qRaw));
+      const amtHit = [b.total, b.cash, b.upi, b.card, b.neft, b.cheque].some(matchAmount);
+      return textHit || amtHit;
+    });
+    totalHits += matchedBills.length;
+    if(matchedBills.length){
+      html += `<h3 class="section-title" style="margin-top:8px">${mod==='DUES'?'Pending Dues':'Bills'} Matches (${matchedBills.length})</h3><div id="searchBillsTable" class="table-wrap"></div>`;
+    }
+    setTimeout(()=>{ if(matchedBills.length) renderBills('searchBillsTable', matchedBills, true, true); }, 0);
+  }
+
+  // 2. Suspense
+  if(mod==='ALL' || mod==='SUSPENSE'){
+    const matchedSusp = (db.suspense||[]).filter(s=>{
+      if(dtFilter && getDate(s.date)!==dtFilter) return false;
+      if(!qRaw) return true;
+      const textHit = [s.person, s.reason, s.date, s.cleared?'cleared':'pending']
+        .some(x => String(x||'').toLowerCase().includes(qRaw));
+      return textHit || matchAmount(s.amount);
+    });
+    totalHits += matchedSusp.length;
+    if(matchedSusp.length){
+      const allowEdit=canDo('edit'), allowDel=canDo('delete');
+      html += `<h3 class="section-title" style="margin-top:16px">Suspense Matches (${matchedSusp.length})</h3><div class="table-wrap">` +
+        table(
+          ['Date','Effect','Person / Party','Amount','Reason','Status','Action'],
+          matchedSusp.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(s=>`<tr>
+            <td>${esc(s.date)}</td>
+            <td>${s.type==='in'?'Not Receipted (+)':'Suspense Out (-)'}</td>
+            <td><strong>${esc(s.person)}</strong></td>
+            <td class="${s.type==='in'?'positive':'negative'}"><strong>${money(s.amount)}</strong></td>
+            <td>${esc(s.reason||'—')}</td>
+            <td>${s.cleared?`<span class="pill">Cleared ${esc(s.clearedAt||'')}</span>`:'<span class="pill due">Pending</span>'}</td>
+            <td>
+              ${!s.cleared && allowEdit?`<button class="small" onclick="openSettleModal('${s.id}')">Settle</button> `:''}
+              ${allowEdit?`<button class="secondary small" onclick="editSuspense('${s.id}')">Edit</button> `:''}
+              ${allowDel?`<button class="danger small" onclick="deleteSuspense('${s.id}')">Del</button>`:''}
+            </td>
+          </tr>`)
+        ) + `</div>`;
+    }
+  }
+
+  // 3. Payments
+  if(mod==='ALL' || mod==='PAYMENTS'){
+    const matchedPay = (db.payments||[]).filter(p=>{
+      if(dtFilter && getDate(p.date)!==dtFilter) return false;
+      if(!qRaw) return true;
+      const textHit = [p.desc, p.ref, p.type, getDate(p.date)]
+        .some(x => String(x||'').toLowerCase().includes(qRaw));
+      return textHit || matchAmount(p.amount);
+    });
+    totalHits += matchedPay.length;
+    if(matchedPay.length){
+      html += `<h3 class="section-title" style="margin-top:16px">Payments Matches (${matchedPay.length})</h3><div id="searchPaymentsTable" class="table-wrap"></div>`;
+      setTimeout(()=>{ renderPayments('searchPaymentsTable', matchedPay, true); }, 0);
+    }
+  }
+
+  wrap.innerHTML = totalHits ? html : `<div class="empty">No matching records found for "${esc(qRaw || dtFilter)}".</div>`;
 };
 
 // Render Quick Sheet immediately on startup (Default Public Mode)
