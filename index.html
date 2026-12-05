@@ -1014,21 +1014,70 @@ function attachAltCleanGuard(el){
 }
 
 function getPrevClosing(dateStr){
-  const dates=Object.keys(db.closings||{}).filter(k=>k < dateStr).sort();
+  const allDates = new Set([
+    ...Object.keys(db.closings||{}),
+    ...Object.keys(db.quickSheets||{}).filter(k => {
+      const qs = db.quickSheets[k];
+      if(!qs) return false;
+      if(qs.savedClosing && Number(qs.savedClosing.actual||0) > 0) return true;
+      const nSum = DENOMS.reduce((acc,n)=>{
+        const it = qs.denoms?.[n];
+        const q = typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
+        return acc + n*q;
+      }, 0);
+      return (nSum + Number(qs.cutNotes||0)) > 0;
+    })
+  ]);
+  const dates = Array.from(allDates).filter(k => k < dateStr).sort();
   if(!dates.length) return null;
-  return {date:dates[dates.length-1], closing:db.closings[dates[dates.length-1]]};
+  const prevD = dates[dates.length-1];
+  const mainC = db.closings?.[prevD];
+  const qs = db.quickSheets?.[prevD];
+  if(mainC && Number(mainC.actual||0) > 0){
+    return {date: prevD, closing: mainC};
+  }
+  if(qs){
+    if(qs.savedClosing && Number(qs.savedClosing.actual||0) > 0){
+      return {date: prevD, closing: qs.savedClosing};
+    }
+    const nSum = DENOMS.reduce((acc,n)=>{
+      const it = qs.denoms?.[n];
+      const q = typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
+      return acc + n*q;
+    }, 0);
+    const cut = Number(qs.cutNotes||0);
+    if(nSum + cut > 0){
+      return {date: prevD, closing: {actual: nSum + cut, denoms: qs.denoms||{}, cutNotes: cut}};
+    }
+  }
+  if(mainC) return {date: prevD, closing: mainC};
+  return null;
 }
 
 function actualOpening(date){
-  if(db.actualOpenings && db.actualOpenings[date]!==undefined) return Number(db.actualOpenings[date]||0);
-  const prev=getPrevClosing(date);
-  return prev ? Number(prev.closing?.actual||0) : 0;
+  const prev = getPrevClosing(date);
+  const prevVal = prev ? Number(prev.closing?.actual||0) : 0;
+  if(db.actualOpenings && db.actualOpenings[date]!==undefined){
+    const saved = Number(db.actualOpenings[date]||0);
+    if(saved === 0 && prevVal > 0 && !db.actualOpeningEdited?.[date]){
+      return prevVal;
+    }
+    return saved;
+  }
+  return prevVal;
 }
 
 function opening(date){
-  if(db.openings && db.openings[date]!==undefined) return Number(db.openings[date]||0);
-  const prev=getPrevClosing(date);
-  return prev ? Number(prev.closing?.actual||0) : 0;
+  const prev = getPrevClosing(date);
+  const prevVal = prev ? Number(prev.closing?.actual||0) : 0;
+  if(db.openings && db.openings[date]!==undefined){
+    const saved = Number(db.openings[date]||0);
+    if(saved === 0 && prevVal > 0 && !db.openingEdited?.[date]){
+      return prevVal;
+    }
+    return saved;
+  }
+  return prevVal;
 }
 function cashToCardOn(date){return Number(db.cashToCard[date]||0)}
 function billsOn(date){return db.bills.filter(b=>getDate(b.date)===date)}
@@ -1052,6 +1101,7 @@ function calcDay(date){
   const card=sum(bs,b=>Number(b.card||0));
   const neft=sum(bs,b=>Number(b.neft||0));
   const cheque=sum(bs,b=>Number(b.cheque||0));
+ 
 
   const sales=sum(bs,b=>b.isDueSettlement ? 0 : Number(b.total||0));
 
@@ -1240,11 +1290,11 @@ function isUserEditingDenoms(){
   return false;
 }
 
-['closingDenoms', 'billDenoms'].forEach(id => {
+['closingDenoms', 'billDenoms', 'qsClosingDenoms'].forEach(id => {
   const el = document.getElementById(id);
   if(el){
-    el.addEventListener('focusin', () => { window._denomEditUntil = Date.now() + 5000; });
-    el.addEventListener('input', () => { window._denomEditUntil = Date.now() + 5000; });
+    el.addEventListener('focusin', () => { window._denomEditUntil = Date.now() + 8000; });
+    el.addEventListener('input', () => { window._denomEditUntil = Date.now() + 8000; });
   }
 });
 
@@ -1844,7 +1894,23 @@ document.getElementById('tallyDate').onchange=loadTally;
 
 ['closingDenoms','cutNotesAmt','actualOpeningCash','openingCash','cashToCard'].forEach(id=>{
   const el=document.getElementById(id);
-  if(el) el.addEventListener('input',updateTally);
+  if(el) el.addEventListener('input',()=>{
+    const d=document.getElementById('tallyDate')?.value||dateToday();
+    if(id==='actualOpeningCash'){
+      if(!db.actualOpeningEdited) db.actualOpeningEdited={};
+      db.actualOpeningEdited[d]=true;
+      db.actualOpenings[d]=val('actualOpeningCash');
+      if(db.quickSheets?.[d] && !db.quickSheets[d].obEdited){
+        db.quickSheets[d].ob=db.actualOpenings[d];
+      }
+    }
+    if(id==='openingCash'){
+      if(!db.openingEdited) db.openingEdited={};
+      db.openingEdited[d]=true;
+      db.openings[d]=val('openingCash');
+    }
+    updateTally();
+  });
 });
 
 function diffColorClass(diff){
@@ -1928,6 +1994,17 @@ document.getElementById('saveClosing').onclick=()=>{
     diff:actual-c.expected,
     savedAt:new Date().toISOString()
   };
+  if(db.quickSheets?.[d]){
+    const qsNotesSum = DENOMS.reduce((a,n)=>{
+      const it=db.quickSheets[d].denoms?.[n];
+      const q=typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
+      return a + n*q;
+    },0);
+    if(qsNotesSum === 0 && notesSum > 0){
+      db.quickSheets[d].denoms = JSON.parse(JSON.stringify(denoms));
+      db.quickSheets[d].cutNotes = cutNotes;
+    }
+  }
   saveDB();
   document.getElementById('tallyMsg').textContent=`Saved ${d} • Actual: ${money(actual)} • Counter Diff: ${money(actual-c.counterExpected)} • Statement Diff: ${money(actual-c.expected)}`;
   updateTally();
@@ -2431,7 +2508,6 @@ function runReport(){
   const upi=sum(bs,b=>Number(b.upi||0));
   const card=sum(bs,b=>Number(b.card||0));
   const neft=sum(bs,b=>Number(b.neft||0));
-const cheque=sum(bs,b=>Number(b.cheque||0));
 
   document.getElementById('reportSummary').innerHTML=`
     <div class="grid">
@@ -2743,7 +2819,7 @@ window.shareWhatsAppSummary=()=>{
 // Cloud Sync (Firebase Firestore - Real-Time Sync for bnrroadcash)
 const firebaseConfig = {
   apiKey: "AIzaSyB9UgPaPGmz21t9tHsGdu4jfvshKmI6kUc",
- authDomain: "bnrroadcash.firebaseapp.com",
+  authDomain: "bnrroadcash.firebaseapp.com",
   projectId: "bnrroadcash",
   storageBucket: "bnrroadcash.firebasestorage.app",
   messagingSenderId: "507033596641",
@@ -2818,10 +2894,37 @@ function applyCloudSnapshot(cloudData, silent=true){
   const keepUsers = db.users;
   const keepActiveId = db.activeUserId;
   const keepQuickSheets = db.quickSheets || {};
-  const mergedQuickSheets = Object.assign({}, keepQuickSheets, cloudData.quickSheets || {});
+  const incomingQuickSheets = cloudData.quickSheets || {};
+  const mergedQuickSheets = Object.assign({}, keepQuickSheets);
+
+  Object.keys(incomingQuickSheets).forEach(dt => {
+    const inc = incomingQuickSheets[dt] || {};
+    const loc = keepQuickSheets[dt];
+    if(!loc){
+      mergedQuickSheets[dt] = inc;
+      return;
+    }
+    const locDenomSum = DENOMS.reduce((a,n)=>{
+      const it = loc.denoms?.[n];
+      const q = typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
+      return a + n*q;
+    }, 0);
+    const incDenomSum = DENOMS.reduce((a,n)=>{
+      const it = inc.denoms?.[n];
+      const q = typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
+      return a + n*q;
+    }, 0);
+    const mergedObj = Object.assign({}, loc, inc);
+    // Preserve local denominations if local has notes entered and incoming cloud snapshot has empty/zero denoms
+    if(locDenomSum > 0 && incDenomSum === 0){
+      mergedObj.denoms = loc.denoms;
+      if(Number(loc.cutNotes||0) > 0 && Number(inc.cutNotes||0) === 0) mergedObj.cutNotes = loc.cutNotes;
+    }
+    mergedQuickSheets[dt] = mergedObj;
+  });
 
   db = Object.assign({
-    bills:[], payments:[], suspense:[], actualOpenings:{}, openings:{},
+    bills:[], payments:[], suspense:[], actualOpenings:{}, actualOpeningEdited:{}, openings:{}, openingEdited:{},
     cashToCard:{}, closings:{}, counterLabel:db.counterLabel, theme:db.theme,
     adminUnlockPin:db.adminUnlockPin||'1234', allowQsBackDateEdit:Boolean(db.allowQsBackDateEdit),
     lastLocalSaveAt:cloudSavedAt, quickSheets:mergedQuickSheets, users:keepUsers, activeUserId:keepActiveId
@@ -3037,28 +3140,67 @@ function syncMainToQuickSheets(){
   (db.suspense||[]).forEach(s=>{ const dt=getDate(s.date); if(dt) affectedDates.add(dt); });
   (db.payments||[]).forEach(p=>{ const dt=getDate(p.date); if(dt) affectedDates.add(dt); });
 
-  affectedDates.forEach(d=>{
+  const sortedAffected = Array.from(affectedDates).sort();
+  sortedAffected.forEach(d=>{
     const s = ensureQuickSheetStateForDate(d);
+    if(!s.obEdited && Number(s.ob||0) === 0){
+      const autoOb = actualOpening(d);
+      if(autoOb > 0) s.ob = autoOb;
+    }
 
     // --- LEFT SIDE: Admin Bills -> View-Only Quick Sheet Bill Rows ---
-    const desiredLeft = [];
+    // Group comma-separated bills entered together (by batchId) into ONE combined label (e.g. "BC9705, BI814, ADV"),
+    // and ONLY split rows by Payment Mode (Cash vs Card/UPI/NEFT/Cheque/Pending)!
+    const adminBillGroups = new Map();
     (db.bills||[]).forEach(b=>{
       if(getDate(b.date) !== d) return;
       if(b.fromQuickSheet) return; // Entered directly in Quick Sheet (stays editable unless adminLocked)
-      const labelNo = b.cust ? `${b.no} (${b.cust})` : b.no;
+      const gKey = b.batchId ? ('batch:' + b.batchId) : ('single:' + b.id);
+      if(!adminBillGroups.has(gKey)){
+        adminBillGroups.set(gKey, {
+          key: gKey,
+          nos: [],
+          cust: b.cust || '',
+          total: 0,
+          cash: 0,
+          upi: 0,
+          card: 0,
+          neft: 0,
+          cheque: 0,
+          hasExplicitDue: false
+        });
+      }
+      const g = adminBillGroups.get(gKey);
+      if(!g.nos.includes(b.no)) g.nos.push(b.no);
+      if(!g.cust && b.cust) g.cust = b.cust;
+      g.total = Math.round((g.total + Number(b.total||0))*100)/100;
+      g.cash = Math.round((g.cash + Number(b.cash||0))*100)/100;
+      g.upi = Math.round((g.upi + Number(b.upi||0))*100)/100;
+      g.card = Math.round((g.card + Number(b.card||0))*100)/100;
+      g.neft = Math.round((g.neft + Number(b.neft||0))*100)/100;
+      g.cheque = Math.round((g.cheque + Number(b.cheque||0))*100)/100;
+      if(b.isDue) g.hasExplicitDue = true;
+    });
+
+    const desiredLeft = [];
+    adminBillGroups.forEach(g => {
+      const combinedNo = g.nos.join(', ');
+      const labelNo = g.cust ? `${combinedNo} (${g.cust})` : combinedNo;
       const modes = [
-        {mode:'CASH', amt:Number(b.cash||0)},
-        {mode:'UPI', amt:Number(b.upi||0)},
-        {mode:'CARD', amt:Number(b.card||0)},
-        {mode:'NEFT', amt:Number(b.neft||0)},
-        {mode:'CHEQUE', amt:Number(b.cheque||0)}
+        {mode:'CASH', amt:g.cash},
+        {mode:'UPI', amt:g.upi},
+        {mode:'CARD', amt:g.card},
+        {mode:'NEFT', amt:g.neft},
+        {mode:'CHEQUE', amt:g.cheque}
       ].filter(m => m.amt > 0.009);
 
-      const diff = getBillDiff(b);
-      if(b.isDue || diff < -ROUND_OFF_LIMIT){
+      const paidSum = Math.round((g.cash + g.upi + g.card + g.neft + g.cheque)*100)/100;
+      const diff = Math.round((paidSum - g.total)*100)/100;
+
+      if(g.hasExplicitDue || diff < -ROUND_OFF_LIMIT){
         modes.forEach((m, idx)=>{
           desiredLeft.push({
-            adminRefId: `${b.id}_${m.mode}_${idx}`,
+            adminRefId: `${g.key}_${m.mode}_${idx}`,
             no: labelNo,
             amount: Math.round(m.amt*100)/100,
             mode: m.mode,
@@ -3066,10 +3208,10 @@ function syncMainToQuickSheets(){
             fromAdmin: true
           });
         });
-        const dueAmt = Math.abs(diff) > 0.009 ? Math.abs(diff) : Number(b.total||0);
+        const dueAmt = Math.abs(diff) > 0.009 ? Math.abs(diff) : g.total;
         if(dueAmt > 0.009){
           desiredLeft.push({
-            adminRefId: `${b.id}_PENDING`,
+            adminRefId: `${g.key}_PENDING`,
             no: labelNo,
             amount: Math.round(dueAmt*100)/100,
             mode: 'PENDING',
@@ -3080,7 +3222,7 @@ function syncMainToQuickSheets(){
       } else if(modes.length > 0){
         modes.forEach((m, idx)=>{
           desiredLeft.push({
-            adminRefId: `${b.id}_${m.mode}_${idx}`,
+            adminRefId: `${g.key}_${m.mode}_${idx}`,
             no: labelNo,
             amount: Math.round(m.amt*100)/100,
             mode: m.mode,
@@ -3088,11 +3230,11 @@ function syncMainToQuickSheets(){
             fromAdmin: true
           });
         });
-      } else if(Number(b.total||0) > 0){
+      } else if(g.total > 0){
         desiredLeft.push({
-          adminRefId: `${b.id}_TOTAL`,
+          adminRefId: `${g.key}_TOTAL`,
           no: labelNo,
-          amount: Math.round(Number(b.total||0)*100)/100,
+          amount: Math.round(g.total*100)/100,
           mode: 'CASH',
           adminLocked: true,
           fromAdmin: true
@@ -3461,23 +3603,37 @@ window.renderQuickSheet=()=>{
   recalcQuickSheetCenter();
 };
 
+let _qsDenomCloudTimer = null;
 window.updateQsDenom=(n,valStr)=>{
   const {d, sheet}=ensureQuickSheetState();
   if(!isQuickSheetDateEditable(d)) return;
+  window._denomEditUntil = Date.now() + 8000;
   const qty=Math.max(0,Number(valStr||0));
+  if(!sheet.denoms || typeof sheet.denoms!=='object') sheet.denoms={};
   sheet.denoms[n]={total:qty,amount:n*qty};
   const sub=document.getElementById(`qsd_sub_${n}`);
   if(sub) sub.textContent=money(n*qty);
   db.lastLocalSaveAt=Date.now();
   localStorage.setItem(KEY,JSON.stringify(db));
   recalcQuickSheetCenter();
+  clearTimeout(_qsDenomCloudTimer);
+  _qsDenomCloudTimer = setTimeout(()=>{
+    if(getCloudUrl()) pushToCloud(true);
+  }, 600);
 };
 
 window.saveQuickSheetMeta=()=>{
   const {d, sheet}=ensureQuickSheetState();
   if(!isQuickSheetDateEditable(d)) return;
-  sheet.ob=Number(document.getElementById('qsOb')?.value||0);
-  sheet.cutNotes=Math.max(0,Number(document.getElementById('qsCutNotes')?.value||0));
+  const obEl = document.getElementById('qsOb');
+  const cutEl = document.getElementById('qsCutNotes');
+  if(obEl && document.activeElement === obEl){
+    sheet.obEdited = true;
+    if(!db.actualOpeningEdited) db.actualOpeningEdited = {};
+    db.actualOpeningEdited[d] = true;
+  }
+  sheet.ob=Number(obEl?.value||0);
+  sheet.cutNotes=Math.max(0,Number(cutEl?.value||0));
   db.actualOpenings[d]=sheet.ob;
   persistQuickSheetSilent();
   recalcQuickSheetCenter();
@@ -3592,7 +3748,18 @@ window.saveQuickSheetClosingTally=()=>{
   const paidSusp=sum(sheet.right||[],r=>Number(r.amount||0));
   const expected=Number(sheet.ob||0) + cashRec - paidSusp;
 
-  sheet.savedClosing={denoms:sheet.denoms,cutNotes:cut,notesSum,actual,expected,diff:actual-expected,savedAt:new Date().toISOString()};
+  const clonedDenoms = JSON.parse(JSON.stringify(sheet.denoms||{}));
+  sheet.savedClosing={denoms:clonedDenoms,cutNotes:cut,notesSum,actual,expected,diff:actual-expected,savedAt:new Date().toISOString()};
+  db.closings[d]={
+    denoms:clonedDenoms,
+    closingCashManual:notesSum,
+    cutNotes:cut,
+    actual,
+    counterExpected:expected,
+    expected:expected,
+    diff:actual-expected,
+    savedAt:new Date().toISOString()
+  };
   saveDB();
   recalcQuickSheetCenter();
   toast(`Relief Tally saved for ${d} (Actual: ${money(actual)}, Diff: ${money(actual-expected)})`);
