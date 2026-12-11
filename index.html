@@ -576,14 +576,25 @@ document.write('<scr' + 'ipt src="' + fbBase + 'firebase-firestore-compat.js"><\
           </div>
         </h2>
         <p class="muted">Left bills auto-save directly into <strong>Main Bills</strong> (or <strong>Pending Dues</strong> if Mode = Pending) &nbsp;|&nbsp; Right payments auto-save directly into <strong>Suspense (-)</strong> &nbsp;|&nbsp; Bottom box tallies <strong>OB + Cash Rec − Paid = Cash</strong> against Denomination Notes.</p>
-        <div class="fields" style="margin-bottom:12px">
-          <div class="field three"><label>Date</label><input type="date" id="qsDate" onchange="renderQuickSheet()"></div>
-          <div class="field three"><label>Opening Balance / Change Given (OB ₹)</label><input type="number" step="0.01" id="qsOb" value="0" oninput="saveQuickSheetMeta()"></div>
-          <div class="field wide" style="align-self:end">
-            <div class="row" style="gap:8px">
-              <button type="button" class="small fixed" onclick="addQuickSheetLeftRow()">+ Add Bill Row</button>
-              <button type="button" class="secondary small fixed" onclick="addQuickSheetRightRow()">+ Add Payment / Suspense Row</button>
-              <button type="button" class="accent small fixed" onclick="saveQuickSheetClosingTally()">Save Relief Cash Tally (Ctrl+S)</button>
+        <div class="fields" style="margin-bottom:12px;align-items:end">
+          <div class="field three"><label>Date</label><input type="date" id="qsDate" onchange="onQuickSheetDateChange()"></div>
+          <div class="field three"><label>Opening Balance / Change (OB ₹)</label><input type="number" step="0.01" id="qsOb" value="0" oninput="saveQuickSheetMeta()"></div>
+          <div class="field three"><label>Mode Filter</label>
+            <select id="qsModeFilter" onchange="renderQuickSheet()">
+              <option value="ALL">All Modes</option>
+              <option value="CASH">Cash Only</option>
+              <option value="CARD">Card Only</option>
+              <option value="UPI">UPI Only</option>
+              <option value="CHEQUE">Cheque Only</option>
+              <option value="NEFT">NEFT Only</option>
+              <option value="PENDING">Pending Only</option>
+            </select>
+          </div>
+          <div class="field three">
+            <div class="row" style="gap:6px">
+              <button type="button" class="small fixed" onclick="addQuickSheetLeftRow()">+ Bill Row</button>
+              <button type="button" class="secondary small fixed" onclick="addQuickSheetRightRow()">+ Paid Row</button>
+              <button type="button" class="accent small fixed" onclick="saveQuickSheetClosingTally()">Save Tally</button>
             </div>
           </div>
         </div>
@@ -953,12 +964,17 @@ function canDo(actionKey){
   return u.actions[actionKey] !== false;
 }
 
+let _dbCloudPushTimer = null;
 function saveDB(skipCloud=false){
   syncMainToQuickSheets();
   db.lastLocalSaveAt = Date.now();
+  window._localSaveLockUntil = Date.now() + 8000;
   localStorage.setItem(KEY,JSON.stringify(db));
   renderAll();
-  if(!skipCloud && getCloudUrl()) pushToCloud(true);
+  if(!skipCloud && getCloudUrl()){
+    clearTimeout(_dbCloudPushTimer);
+    _dbCloudPushTimer = setTimeout(() => pushToCloud(true), 300);
+  }
 }
 
 window.saveQsBackDateSetting=(checked)=>{
@@ -1013,6 +1029,15 @@ function attachAltCleanGuard(el){
   });
 }
 
+function calcDenomsTotal(denomsObj){
+  if(!denomsObj || typeof denomsObj!=='object') return 0;
+  return DENOMS.reduce((acc,n)=>{
+    const it = denomsObj[n];
+    const q = typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
+    return acc + n*q;
+  }, 0);
+}
+
 function getPrevClosing(dateStr){
   const allDates = new Set([
     ...Object.keys(db.closings||{}),
@@ -1020,12 +1045,7 @@ function getPrevClosing(dateStr){
       const qs = db.quickSheets[k];
       if(!qs) return false;
       if(qs.savedClosing && Number(qs.savedClosing.actual||0) > 0) return true;
-      const nSum = DENOMS.reduce((acc,n)=>{
-        const it = qs.denoms?.[n];
-        const q = typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
-        return acc + n*q;
-      }, 0);
-      return (nSum + Number(qs.cutNotes||0)) > 0;
+      return (calcDenomsTotal(qs.denoms) + Number(qs.cutNotes||0)) > 0;
     })
   ]);
   const dates = Array.from(allDates).filter(k => k < dateStr).sort();
@@ -1034,23 +1054,19 @@ function getPrevClosing(dateStr){
   const mainC = db.closings?.[prevD];
   const qs = db.quickSheets?.[prevD];
   if(mainC && Number(mainC.actual||0) > 0){
-    return {date: prevD, closing: mainC};
+    return {date: prevD, closing: JSON.parse(JSON.stringify(mainC))};
   }
   if(qs){
     if(qs.savedClosing && Number(qs.savedClosing.actual||0) > 0){
-      return {date: prevD, closing: qs.savedClosing};
+      return {date: prevD, closing: JSON.parse(JSON.stringify(qs.savedClosing))};
     }
-    const nSum = DENOMS.reduce((acc,n)=>{
-      const it = qs.denoms?.[n];
-      const q = typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
-      return acc + n*q;
-    }, 0);
+    const nSum = calcDenomsTotal(qs.denoms);
     const cut = Number(qs.cutNotes||0);
     if(nSum + cut > 0){
-      return {date: prevD, closing: {actual: nSum + cut, denoms: qs.denoms||{}, cutNotes: cut}};
+      return {date: prevD, closing: {actual: nSum + cut, denoms: JSON.parse(JSON.stringify(qs.denoms||{})), cutNotes: cut}};
     }
   }
-  if(mainC) return {date: prevD, closing: mainC};
+  if(mainC) return {date: prevD, closing: JSON.parse(JSON.stringify(mainC))};
   return null;
 }
 
@@ -1101,7 +1117,6 @@ function calcDay(date){
   const card=sum(bs,b=>Number(b.card||0));
   const neft=sum(bs,b=>Number(b.neft||0));
   const cheque=sum(bs,b=>Number(b.cheque||0));
- 
 
   const sales=sum(bs,b=>b.isDueSettlement ? 0 : Number(b.total||0));
 
@@ -1866,10 +1881,12 @@ window.pullPrevClosingOpening=()=>{
   const d=document.getElementById('tallyDate').value||dateToday();
   const prev=getPrevClosing(d);
   if(!prev){toast('No previous closing tally found before '+d,'err');return;}
+  if(!db.actualOpeningEdited) db.actualOpeningEdited={};
+  db.actualOpeningEdited[d]=true;
+  db.actualOpenings[d]=Number(prev.closing.actual||0);
   document.getElementById('actualOpeningCash').value=Number(prev.closing.actual||0).toFixed(2);
-  denomHTML('closingDenoms','cd',prev.closing.denoms||{});
   updateTally();
-  toast(`Loaded ${money(prev.closing.actual)} from ${prev.date} closing!`);
+  toast(`Loaded Opening ${money(prev.closing.actual)} from ${prev.date} closing!`);
 };
 
 function loadTally(){
@@ -1879,18 +1896,29 @@ function loadTally(){
   document.getElementById('openingCash').value=opening(d);
   document.getElementById('cashToCard').value=cashToCardOn(d);
 
-  if(!isUserEditingDenoms()){
-    const c=db.closings[d];
-    const prev=getPrevClosing(d);
-    const initialDenoms=c?.denoms || (prev?.closing?.denoms||{});
-    denomHTML('closingDenoms','cd',initialDenoms);
-    document.getElementById('cutNotesAmt').value=c?.cutNotes ?? prev?.closing?.cutNotes ?? 0;
+  const activeTallyEl = document.activeElement;
+  const isEditingTallyDenom = activeTallyEl && activeTallyEl.id && activeTallyEl.id.startsWith('cd_tot_');
+  if(!isEditingTallyDenom){
+    const c=db.closings?.[d];
+    const qs=db.quickSheets?.[d];
+    // Strictly load ONLY this exact date's saved denominations (deep cloned) — never overwrite or bleed from other dates
+    const dayDenoms = c?.denoms
+      ? JSON.parse(JSON.stringify(c.denoms))
+      : (qs?.denoms ? JSON.parse(JSON.stringify(qs.denoms)) : {});
+    const dayCut = c?.cutNotes !== undefined
+      ? Number(c.cutNotes||0)
+      : Number(qs?.cutNotes||0);
+    denomHTML('closingDenoms','cd',dayDenoms);
+    document.getElementById('cutNotesAmt').value=dayCut;
   }
   updateTally();
 }
 
 document.getElementById('tallyDate').value=dateToday();
-document.getElementById('tallyDate').onchange=loadTally;
+document.getElementById('tallyDate').onchange=()=>{
+  window._denomEditUntil = 0;
+  loadTally();
+};
 
 ['closingDenoms','cutNotesAmt','actualOpeningCash','openingCash','cashToCard'].forEach(id=>{
   const el=document.getElementById(id);
@@ -1900,14 +1928,14 @@ document.getElementById('tallyDate').onchange=loadTally;
       if(!db.actualOpeningEdited) db.actualOpeningEdited={};
       db.actualOpeningEdited[d]=true;
       db.actualOpenings[d]=val('actualOpeningCash');
-      if(db.quickSheets?.[d] && !db.quickSheets[d].obEdited){
-        db.quickSheets[d].ob=db.actualOpenings[d];
-      }
     }
     if(id==='openingCash'){
       if(!db.openingEdited) db.openingEdited={};
       db.openingEdited[d]=true;
       db.openings[d]=val('openingCash');
+    }
+    if(id==='cashToCard'){
+      db.cashToCard[d]=val('cashToCard');
     }
     updateTally();
   });
@@ -1979,27 +2007,30 @@ document.getElementById('saveClosing').onclick=()=>{
   db.actualOpenings[d]=val('actualOpeningCash');
   db.openings[d]=val('openingCash');
   db.cashToCard[d]=val('cashToCard');
-  const denoms=readDenoms('cd');
+  const denoms=JSON.parse(JSON.stringify(readDenoms('cd')));
   const notesSum=denomTotal(denoms);
   const cutNotes=val('cutNotesAmt');
   const actual=notesSum+cutNotes;
   const c=calcDay(d);
+  if(!db.actualOpeningEdited) db.actualOpeningEdited={};
+  if(!db.openingEdited) db.openingEdited={};
+  db.actualOpeningEdited[d]=true;
+  db.openingEdited[d]=true;
   db.closings[d]={
     denoms,
     closingCashManual:notesSum,
     cutNotes,
     actual,
+    actualOpening:val('actualOpeningCash'),
+    realBook:val('openingCash'),
+    cashToCard:val('cashToCard'),
     counterExpected:c.counterExpected,
     expected:c.expected,
     diff:actual-c.expected,
     savedAt:new Date().toISOString()
   };
   if(db.quickSheets?.[d]){
-    const qsNotesSum = DENOMS.reduce((a,n)=>{
-      const it=db.quickSheets[d].denoms?.[n];
-      const q=typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
-      return a + n*q;
-    },0);
+    const qsNotesSum = calcDenomsTotal(db.quickSheets[d].denoms);
     if(qsNotesSum === 0 && notesSum > 0){
       db.quickSheets[d].denoms = JSON.parse(JSON.stringify(denoms));
       db.quickSheets[d].cutNotes = cutNotes;
@@ -2508,6 +2539,7 @@ function runReport(){
   const upi=sum(bs,b=>Number(b.upi||0));
   const card=sum(bs,b=>Number(b.card||0));
   const neft=sum(bs,b=>Number(b.neft||0));
+  const cheque=sum(bs,b=>Number(b.cheque||0));
 
   document.getElementById('reportSummary').innerHTML=`
     <div class="grid">
@@ -2889,11 +2921,12 @@ function applyCloudSnapshot(cloudData, silent=true){
 
   const localSavedAt = Number(db.lastLocalSaveAt || 0);
   const cloudSavedAt = Number(cloudData.lastLocalSaveAt || 0);
+  if(silent && window._localSaveLockUntil && Date.now() < window._localSaveLockUntil) return;
   if(silent && localSavedAt > 0 && (!cloudSavedAt || cloudSavedAt <= localSavedAt)) return;
 
   const keepUsers = db.users;
   const keepActiveId = db.activeUserId;
-  const keepQuickSheets = db.quickSheets || {};
+  const keepQuickSheets = JSON.parse(JSON.stringify(db.quickSheets || {}));
   const incomingQuickSheets = cloudData.quickSheets || {};
   const mergedQuickSheets = Object.assign({}, keepQuickSheets);
 
@@ -2901,36 +2934,48 @@ function applyCloudSnapshot(cloudData, silent=true){
     const inc = incomingQuickSheets[dt] || {};
     const loc = keepQuickSheets[dt];
     if(!loc){
-      mergedQuickSheets[dt] = inc;
+      mergedQuickSheets[dt] = JSON.parse(JSON.stringify(inc));
       return;
     }
-    const locDenomSum = DENOMS.reduce((a,n)=>{
-      const it = loc.denoms?.[n];
-      const q = typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
-      return a + n*q;
-    }, 0);
-    const incDenomSum = DENOMS.reduce((a,n)=>{
-      const it = inc.denoms?.[n];
-      const q = typeof it==='object' && it!==null ? Number(it.total||0) : Number(it||0);
-      return a + n*q;
-    }, 0);
-    const mergedObj = Object.assign({}, loc, inc);
-    // Preserve local denominations if local has notes entered and incoming cloud snapshot has empty/zero denoms
+    const locDenomSum = calcDenomsTotal(loc.denoms);
+    const incDenomSum = calcDenomsTotal(inc.denoms);
+    const mergedObj = Object.assign({}, loc, JSON.parse(JSON.stringify(inc)));
     if(locDenomSum > 0 && incDenomSum === 0){
-      mergedObj.denoms = loc.denoms;
+      mergedObj.denoms = JSON.parse(JSON.stringify(loc.denoms));
       if(Number(loc.cutNotes||0) > 0 && Number(inc.cutNotes||0) === 0) mergedObj.cutNotes = loc.cutNotes;
     }
     mergedQuickSheets[dt] = mergedObj;
   });
 
+  const keepClosings = JSON.parse(JSON.stringify(db.closings || {}));
+  const incomingClosings = cloudData.closings || {};
+  const mergedClosings = Object.assign({}, keepClosings);
+  Object.keys(incomingClosings).forEach(dt => {
+    const incC = incomingClosings[dt] || {};
+    const locC = keepClosings[dt];
+    if(!locC){
+      mergedClosings[dt] = JSON.parse(JSON.stringify(incC));
+      return;
+    }
+    const locSum = calcDenomsTotal(locC.denoms);
+    const incSum = calcDenomsTotal(incC.denoms);
+    const mC = Object.assign({}, locC, JSON.parse(JSON.stringify(incC)));
+    if(locSum > 0 && incSum === 0){
+      mC.denoms = JSON.parse(JSON.stringify(locC.denoms));
+      if(Number(locC.cutNotes||0) > 0 && Number(incC.cutNotes||0) === 0) mC.cutNotes = locC.cutNotes;
+    }
+    mergedClosings[dt] = mC;
+  });
+
   db = Object.assign({
     bills:[], payments:[], suspense:[], actualOpenings:{}, actualOpeningEdited:{}, openings:{}, openingEdited:{},
-    cashToCard:{}, closings:{}, counterLabel:db.counterLabel, theme:db.theme,
+    cashToCard:{}, closings:mergedClosings, counterLabel:db.counterLabel, theme:db.theme,
     adminUnlockPin:db.adminUnlockPin||'1234', allowQsBackDateEdit:Boolean(db.allowQsBackDateEdit),
     lastLocalSaveAt:cloudSavedAt, quickSheets:mergedQuickSheets, users:keepUsers, activeUserId:keepActiveId
   }, cloudData);
 
   db.quickSheets = mergedQuickSheets;
+  db.closings = mergedClosings;
   if(!Array.isArray(db.users) || !db.users.length) db.users = keepUsers;
   if(!db.activeUserId) db.activeUserId = keepActiveId;
 
@@ -3149,12 +3194,12 @@ function syncMainToQuickSheets(){
     }
 
     // --- LEFT SIDE: Admin Bills -> View-Only Quick Sheet Bill Rows ---
-    // Group comma-separated bills entered together (by batchId) into ONE combined label (e.g. "BC9705, BI814, ADV"),
+    // Keep comma-separated bills entered together (by batchId) as ONE combined label (e.g. "BC9705, BI814, ADV"),
     // and ONLY split rows by Payment Mode (Cash vs Card/UPI/NEFT/Cheque/Pending)!
     const adminBillGroups = new Map();
     (db.bills||[]).forEach(b=>{
       if(getDate(b.date) !== d) return;
-      if(b.fromQuickSheet) return; // Entered directly in Quick Sheet (stays editable unless adminLocked)
+      if(b.fromQuickSheet) return;
       const gKey = b.batchId ? ('batch:' + b.batchId) : ('single:' + b.id);
       if(!adminBillGroups.has(gKey)){
         adminBillGroups.set(gKey, {
@@ -3519,19 +3564,38 @@ function syncQuickSheetRowToMain(d, side, row){
   }
 }
 
-function persistQuickSheetSilent(){
+let _qsSilentSyncTimer = null;
+function persistQuickSheetSilent(immediate = false){
   db.lastLocalSaveAt = Date.now();
-  localStorage.setItem(KEY,JSON.stringify(db));
-  renderDashboard();
-  renderPending();
-  renderSuspense();
-  if(getCloudUrl()) pushToCloud(true);
+  window._localSaveLockUntil = Date.now() + 8000;
+  localStorage.setItem(KEY, JSON.stringify(db));
+  if(immediate){
+    clearTimeout(_qsSilentSyncTimer);
+    renderDashboard();
+    renderPending();
+    renderSuspense();
+    if(getCloudUrl()) pushToCloud(true);
+    return;
+  }
+  clearTimeout(_qsSilentSyncTimer);
+  _qsSilentSyncTimer = setTimeout(() => {
+    renderDashboard();
+    renderPending();
+    renderSuspense();
+    if(getCloudUrl()) pushToCloud(true);
+  }, 650);
 }
+
+window.onQuickSheetDateChange=()=>{
+  window._denomEditUntil = 0;
+  renderQuickSheet();
+};
 
 window.renderQuickSheet=()=>{
   syncMainToQuickSheets();
   const {d, sheet}=ensureQuickSheetState();
   const canEditQs = isQuickSheetDateEditable(d);
+  const modeFilter = String(document.getElementById('qsModeFilter')?.value || 'ALL').toUpperCase();
   const obInp=document.getElementById('qsOb');
   if(obInp){
     if(document.activeElement!==obInp) obInp.value=Number(sheet.ob||0);
@@ -3546,28 +3610,37 @@ window.renderQuickSheet=()=>{
   const lBody=document.getElementById('qsLeftBody');
   const rBody=document.getElementById('qsRightBody');
   if(lBody){
-    lBody.innerHTML=sheet.left.map((row,i)=>{
-      const isViewOnly = !canEditQs || Boolean(row.fromAdmin) || Boolean(row.adminLocked);
-      const badge = row.fromAdmin
-        ? `<span class="pill" style="margin-left:4px;padding:1px 6px;font-size:10.5px" title="Entered in Admin Add Bill (View Only)">🔒 Admin</span>`
-        : (row.adminLocked ? `<span class="pill" style="margin-left:4px;padding:1px 6px;font-size:10.5px">🔒</span>` : (!canEditQs && (row.no||row.amount)?' 👁️':''));
-      return `<tr style="${isViewOnly?'opacity:0.84;background:#f8fafc':''}">
-        <td style="white-space:nowrap">${i+1}${badge}</td>
-        <td><input type="text" value="${esc(row.no)}" placeholder="Bill / Veh No" ${isViewOnly?'disabled':''} oninput="updateQsCell('left',${i},'no',this.value)"></td>
-        <td><input type="number" min="0" step="0.01" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${isViewOnly?'disabled':''} oninput="updateQsCell('left',${i},'amount',this.value)"></td>
-        <td>
-          <select ${isViewOnly?'disabled':''} onchange="updateQsCell('left',${i},'mode',this.value)">
-            <option value="CASH" ${row.mode==='CASH'?'selected':''}>Cash</option>
-            <option value="UPI" ${row.mode==='UPI'?'selected':''}>UPI</option>
-            <option value="CARD" ${row.mode==='CARD'?'selected':''}>Card</option>
-            <option value="NEFT" ${row.mode==='NEFT'?'selected':''}>NEFT</option>
-            <option value="CHEQUE" ${row.mode==='CHEQUE'?'selected':''}>Cheque</option>
-            <option value="PENDING" ${row.mode==='PENDING'?'selected':''}>Pending</option>
-          </select>
-        </td>
-        <td>${isViewOnly?'':`<button type="button" class="danger small" onclick="removeQsRow('left',${i})" title="Remove">×</button>`}</td>
-      </tr>`;
-    }).join('');
+    const indexedLeft = sheet.left.map((row, idx) => ({row, idx}));
+    const filteredLeft = modeFilter === 'ALL'
+      ? indexedLeft
+      : indexedLeft.filter(({row}) => String(row.mode||'CASH').toUpperCase() === modeFilter && (String(row.no||'').trim() !== '' || Number(row.amount||0) > 0));
+
+    if(modeFilter !== 'ALL' && !filteredLeft.length){
+      lBody.innerHTML = `<tr><td colspan="5" class="empty" style="padding:14px">No ${esc(modeFilter)} entries on ${esc(d)}</td></tr>`;
+    } else {
+      lBody.innerHTML=filteredLeft.map(({row, idx}, dispIdx)=>{
+        const isViewOnly = !canEditQs || Boolean(row.fromAdmin) || Boolean(row.adminLocked);
+        const badge = row.fromAdmin
+          ? `<span class="pill" style="margin-left:4px;padding:1px 6px;font-size:10.5px" title="Entered in Admin Add Bill (View Only)">🔒 Admin</span>`
+          : (row.adminLocked ? `<span class="pill" style="margin-left:4px;padding:1px 6px;font-size:10.5px">🔒</span>` : (!canEditQs && (row.no||row.amount)?' 👁️':''));
+        return `<tr style="${isViewOnly?'opacity:0.84;background:#f8fafc':''}">
+          <td style="white-space:nowrap">${dispIdx+1}${badge}</td>
+          <td><input type="text" data-qs-side="left" data-qs-idx="${idx}" data-qs-field="no" value="${esc(row.no)}" placeholder="Bill / Veh No" ${isViewOnly?'disabled':''} oninput="updateQsCell('left',${idx},'no',this.value)"></td>
+          <td><input type="number" min="0" step="0.01" data-qs-side="left" data-qs-idx="${idx}" data-qs-field="amount" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${isViewOnly?'disabled':''} oninput="updateQsCell('left',${idx},'amount',this.value)"></td>
+          <td>
+            <select data-qs-side="left" data-qs-idx="${idx}" data-qs-field="mode" ${isViewOnly?'disabled':''} onchange="updateQsCell('left',${idx},'mode',this.value)">
+              <option value="CASH" ${row.mode==='CASH'?'selected':''}>Cash</option>
+              <option value="UPI" ${row.mode==='UPI'?'selected':''}>UPI</option>
+              <option value="CARD" ${row.mode==='CARD'?'selected':''}>Card</option>
+              <option value="NEFT" ${row.mode==='NEFT'?'selected':''}>NEFT</option>
+              <option value="CHEQUE" ${row.mode==='CHEQUE'?'selected':''}>Cheque</option>
+              <option value="PENDING" ${row.mode==='PENDING'?'selected':''}>Pending</option>
+            </select>
+          </td>
+          <td>${isViewOnly?'':`<button type="button" class="danger small" onclick="removeQsRow('left',${idx})" title="Remove">×</button>`}</td>
+        </tr>`;
+      }).join('');
+    }
   }
   if(rBody){
     rBody.innerHTML=sheet.right.map((row,i)=>{
@@ -3579,17 +3652,21 @@ window.renderQuickSheet=()=>{
           : (!canEditQs && (row.reason||row.amount) ? ' 👁️' : ''));
       return `<tr style="${isViewOnly?'opacity:0.84;background:#f8fafc':''}">
         <td style="white-space:nowrap">${i+1}${statusPill}</td>
-        <td><input type="text" value="${esc(row.reason)}" placeholder="To / Reason" ${isViewOnly?'disabled':''} oninput="updateQsCell('right',${i},'reason',this.value)"></td>
-        <td><input type="number" min="0" step="0.01" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${isViewOnly?'disabled':''} oninput="updateQsCell('right',${i},'amount',this.value)"></td>
+        <td><input type="text" data-qs-side="right" data-qs-idx="${i}" data-qs-field="reason" value="${esc(row.reason)}" placeholder="To / Reason" ${isViewOnly?'disabled':''} oninput="updateQsCell('right',${i},'reason',this.value)"></td>
+        <td><input type="number" min="0" step="0.01" data-qs-side="right" data-qs-idx="${i}" data-qs-field="amount" value="${row.amount?Number(row.amount):''}" placeholder="0.00" ${isViewOnly?'disabled':''} oninput="updateQsCell('right',${i},'amount',this.value)"></td>
         <td>${isViewOnly?'':`<button type="button" class="danger small" onclick="removeQsRow('right',${i})" title="Remove">×</button>`}</td>
       </tr>`;
     }).join('');
   }
 
+  const activeEl = document.activeElement;
+  const isEditingQsDenom = activeEl && activeEl.id && activeEl.id.startsWith('qsd_tot_');
   const denomWrap=document.getElementById('qsClosingDenoms');
-  if(denomWrap && !isUserEditingDenoms()){
+  if(denomWrap && !isEditingQsDenom){
+    // Deep-isolated per-date denomination rendering
+    const dayDenoms = sheet.denoms || {};
     denomWrap.innerHTML=DENOMS.map(n=>{
-      const item=sheet.denoms[n];
+      const item=dayDenoms[n];
       const qty=typeof item==='object' && item!==null ? Number(item.total||0) : Number(item||0);
       return `<div class="denom">
         <div class="denom-head"><strong>₹${n}</strong><span class="denom-sub" id="qsd_sub_${n}">${money(n*qty)}</span></div>
@@ -3609,7 +3686,7 @@ window.updateQsDenom=(n,valStr)=>{
   if(!isQuickSheetDateEditable(d)) return;
   window._denomEditUntil = Date.now() + 8000;
   const qty=Math.max(0,Number(valStr||0));
-  if(!sheet.denoms || typeof sheet.denoms!=='object') sheet.denoms={};
+  sheet.denoms = JSON.parse(JSON.stringify(sheet.denoms || {}));
   sheet.denoms[n]={total:qty,amount:n*qty};
   const sub=document.getElementById(`qsd_sub_${n}`);
   if(sub) sub.textContent=money(n*qty);
@@ -3640,12 +3717,14 @@ window.saveQuickSheetMeta=()=>{
 };
 
 window.updateQsCell=(side,idx,field,value)=>{
+  const i = Number(idx);
+  if(!Number.isInteger(i) || i < 0) return;
   const {d, sheet}=ensureQuickSheetState();
   if(!isQuickSheetDateEditable(d)) return;
-  if(!sheet[side] || !sheet[side][idx] || sheet[side][idx].fromAdmin || sheet[side][idx].adminLocked) return;
-  if(field==='amount') sheet[side][idx][field]=Math.max(0,Number(value||0));
-  else sheet[side][idx][field]=value;
-  syncQuickSheetRowToMain(d, side, sheet[side][idx]);
+  if(!sheet[side] || !sheet[side][i] || sheet[side][i].fromAdmin || sheet[side][i].adminLocked) return;
+  if(field==='amount') sheet[side][i][field]=Math.max(0,Number(value||0));
+  else sheet[side][i][field]=value;
+  syncQuickSheetRowToMain(d, side, sheet[side][i]);
   persistQuickSheetSilent();
   recalcQuickSheetCenter();
 };
@@ -3715,8 +3794,17 @@ function recalcQuickSheetCenter(){
   const notesInp=document.getElementById('qsNotesTotal');
   if(notesInp) notesInp.value=notesSum.toFixed(2);
 
+  const modeFilter = String(document.getElementById('qsModeFilter')?.value || 'ALL').toUpperCase();
+  const filteredModeTotal = modeFilter === 'ALL'
+    ? 0
+    : sum(sheet.left||[], r => String(r.mode||'CASH').toUpperCase() === modeFilter ? Number(r.amount||0) : 0);
+  const filterBanner = modeFilter !== 'ALL'
+    ? `<div class="sheet-sum-line" style="background:#eef6f7;padding:6px 8px;border-radius:7px;margin-bottom:6px"><span><strong>Filter: ${esc(modeFilter)} Total</strong></span><strong style="color:var(--brand-dark)">${money(filteredModeTotal)}</strong></div>`
+    : '';
+
   box.innerHTML=`
     <div style="font-weight:700;margin-bottom:8px;color:var(--brand-dark)">Cash Summary & Relief Tally ${!canEditQs?'<span class="pill warn">View Only</span>':''}</div>
+    ${filterBanner}
     <div class="sheet-sum-line"><span>Opening Balance (OB)</span><strong>${money(ob)}</strong></div>
     <div class="sheet-sum-line"><span>Add: Cash Received</span><strong class="positive">+ ${money(cashRec)}</strong></div>
     <div class="sheet-sum-line"><span>UPI / Card / NEFT / Cheque</span><span>${money(otherRec)}</span></div>
@@ -3736,7 +3824,27 @@ function recalcQuickSheetCenter(){
 window.saveQuickSheetClosingTally=()=>{
   const {d, sheet}=ensureQuickSheetState();
   if(!isQuickSheetDateEditable(d)){toast('Back-date is View Only (Edit is OFF)','err');return;}
-  db.actualOpenings[d]=Number(sheet.ob||0);
+  // Flush any live DOM values from Quick Sheet Left/Right inputs into sheet state first
+  document.querySelectorAll('#qsLeftBody [data-qs-idx]').forEach(el => {
+    const i = Number(el.dataset.qsIdx);
+    const f = el.dataset.qsField;
+    if(Number.isInteger(i) && sheet.left[i] && !sheet.left[i].fromAdmin && !sheet.left[i].adminLocked){
+      sheet.left[i][f] = (f === 'amount') ? Math.max(0, Number(el.value || 0)) : el.value;
+    }
+  });
+  document.querySelectorAll('#qsRightBody [data-qs-idx]').forEach(el => {
+    const i = Number(el.dataset.qsIdx);
+    const f = el.dataset.qsField;
+    if(Number.isInteger(i) && sheet.right[i] && !sheet.right[i].fromAdmin && !sheet.right[i].adminLocked){
+      sheet.right[i][f] = (f === 'amount') ? Math.max(0, Number(el.value || 0)) : el.value;
+    }
+  });
+  // Ensure every non-empty Quick Sheet left/right row is synced to db.bills / db.suspense before saving
+  (sheet.left||[]).forEach(r => { if(!r.fromAdmin && !r.adminLocked) syncQuickSheetRowToMain(d, 'left', r); });
+  (sheet.right||[]).forEach(r => { if(!r.fromAdmin && !r.adminLocked) syncQuickSheetRowToMain(d, 'right', r); });
+  const obVal = Number(document.getElementById('qsOb')?.value ?? sheet.ob ?? 0);
+  sheet.ob = obVal;
+  db.actualOpenings[d] = obVal;
   const notesSum=DENOMS.reduce((acc,n)=>{
     const item=sheet.denoms?.[n];
     const q=typeof item==='object' && item!==null ? Number(item.total||0) : Number(item||0);
@@ -3760,6 +3868,7 @@ window.saveQuickSheetClosingTally=()=>{
     diff:actual-expected,
     savedAt:new Date().toISOString()
   };
+  clearTimeout(_qsSilentSyncTimer);
   saveDB();
   recalcQuickSheetCenter();
   toast(`Relief Tally saved for ${d} (Actual: ${money(actual)}, Diff: ${money(actual-expected)})`);
@@ -4405,6 +4514,60 @@ window.runUpiCardRecon = () => {
     ${renderSectionBlock('CARD Reconciliation Details', cardRes, 'Card')}
   `;
 };
+
+
+// Enter-to-Next-Box Navigation (works alongside Tab; auto-adds new row at the end of Quick Sheet tables)
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const el = e.target;
+  if(!el || !['INPUT','SELECT'].includes(el.tagName)) return;
+  if(el.id === 'adminPinEntryInput') return;
+  if(el.type === 'button' || el.type === 'submit' || el.type === 'file') return;
+
+  e.preventDefault();
+
+  // Check if inside Quick Sheet Left or Right table
+  const qsSide = el.dataset.qsSide;
+  if(qsSide === 'left' || qsSide === 'right'){
+    const tbodyId = qsSide === 'left' ? 'qsLeftBody' : 'qsRightBody';
+    const tbody = document.getElementById(tbodyId);
+    if(tbody){
+      const fields = Array.from(tbody.querySelectorAll('input:not([disabled]), select:not([disabled])'));
+      const pos = fields.indexOf(el);
+      if(pos !== -1 && pos < fields.length - 1){
+        fields[pos + 1].focus();
+        if(fields[pos + 1].select) fields[pos + 1].select();
+        return;
+      }
+      // At the very last editable box of this Quick Sheet table -> add a new row and focus its first field!
+      if(pos === fields.length - 1){
+        if(qsSide === 'left') addQuickSheetLeftRow();
+        else addQuickSheetRightRow();
+        setTimeout(() => {
+          const updatedFields = Array.from(document.getElementById(tbodyId)?.querySelectorAll('input:not([disabled]), select:not([disabled])') || []);
+          const targetIdx = qsSide === 'left' ? updatedFields.length - 3 : updatedFields.length - 2;
+          const nextEl = updatedFields[Math.max(0, targetIdx)];
+          if(nextEl){
+            nextEl.focus();
+            if(nextEl.select) nextEl.select();
+          }
+        }, 20);
+        return;
+      }
+    }
+  }
+
+  // General Enter -> next focusable input/select/button inside active tab or open modal
+  const scope = document.querySelector('.modal-backdrop.open') || document.querySelector('.tab.active') || document;
+  const focusables = Array.from(scope.querySelectorAll('input:not([type="hidden"]):not([disabled]):not([readonly]), select:not([disabled]), button:not([disabled])'))
+    .filter(x => x.offsetParent !== null && x.tabIndex !== -1);
+  const idx = focusables.indexOf(el);
+  if(idx !== -1 && idx < focusables.length - 1){
+    const next = focusables[idx + 1];
+    next.focus();
+    if(next.tagName === 'INPUT' && next.select) next.select();
+  }
+});
 
 </script>
 </body>
